@@ -1,0 +1,9 @@
+# Godot cache and build output
+.godot/
+*.apk
+*.aab
+*.apk.idsig
+
+# Android build template (installed locally: Project > Install Android Build Template)
+/android/
+/build/
