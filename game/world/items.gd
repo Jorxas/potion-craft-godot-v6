@@ -389,8 +389,9 @@ func tool_model(type: String) -> Node3D:
 	var g := Node3D.new()
 	match type:
 		"knife":
-			_m(g, Mk.box(0.022, 0.004, 0.15), Mk.mat(0xd8dce4, {"metal": 0.85, "rough": 0.2}), Vector3(0, 0.012, 0.06))
-			_m(g, Mk.box(0.026, 0.022, 0.1), Mk.mat(0x5a3a22), Vector3(0, 0.012, -0.06))
+			# v6.2 : lame vers l'avant (-z), manche vers la main (+z) — avant, la main tenait la lame
+			_m(g, Mk.box(0.022, 0.004, 0.15), Mk.mat(0xd8dce4, {"metal": 0.85, "rough": 0.2}), Vector3(0, 0.012, -0.06))
+			_m(g, Mk.box(0.026, 0.022, 0.1), Mk.mat(0x5a3a22), Vector3(0, 0.012, 0.06))
 			Mk.proxy(g, Mk.box_shape(0.08, 0.06, 0.3), Vector3(0, 0.02, 0))
 		"pestle":
 			_m(g, Mk.cyl(0.018, 0.028, 0.18, 12), Mk.mat(0xb4aecb, {"rough": 0.9}), Vector3(0, 0.09, 0))
@@ -1232,7 +1233,7 @@ func _cabinet() -> void:
 			PC.game.inv_take(id, 1)
 			var it := create("ing", {"ing": id, "state": "whole", "prog": 0}, g.global_position + Vector3(0, 0.2, 0.1))
 			PC.player.take(it)
-		inter("jar_" + id, g, 1.8, lab, clk)
+		inter("jar_" + id, g, 2.9, lab, clk)   # v6.2 : atteignable depuis le devant de l'établi
 
 
 func refresh_stock_views() -> void:

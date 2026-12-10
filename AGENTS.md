@@ -74,6 +74,8 @@ régénérables). Cette voie est la moins éprouvée.
   supply, garden, recover, upgrades, lang, gameover (`game/tests/tests.gd`).
 - `godot --headless --path . game/tests/check_scripts.tscn` charge tous les scripts.
 - `godot --path . -- --test=shots` enregistre des captures pour un contrôle visuel.
+- `godot --path . -- --test=inspect --shots=DOSSIER` : captures de contrôle (portes, hotte, mur est, armoires, couteau).
+- Voix : `--test=spells` vérifie les 5 formules en FR et en DE (synthèse vocale Windows → même script que le jeu).
 - `godot --path . --fixed-fps 60 -- --test=lightpan` (rendu, pas `--headless`) : l'image ne doit pas
   s'assombrir quand la souris bouge, et l'éclairage ne doit pas changer quand la tête tourne.
 - En VR, rien ne remplace un essai dans le casque : le dire clairement quand il n'a pas été fait.

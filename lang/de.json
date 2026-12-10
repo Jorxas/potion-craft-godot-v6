@@ -409,6 +409,12 @@
   "aqua zu mir",
   "wasser komm zu mir"
  ],
+ "sp_aqua_phfr": [
+  "akva comme tsou mir",
+  "aqua comme tsou mire",
+  "akva comme",
+  "vassa comme tsou mir"
+ ],
  "sp_busy": "steht schon unter einem Zauber",
  "sp_cast": "✨ {n}",
  "sp_cloneHolds": "dein Klon benutzt ihn",
@@ -420,6 +426,12 @@
   "messer komm",
   "messer zu mir"
  ],
+ "sp_couteau_phfr": [
+  "messa comme tsou mir",
+  "messeur comme tsou mir",
+  "messa comme",
+  "messa tsou mir"
+ ],
  "sp_cuillere": "Löffel, zu mir",
  "sp_cuillere_d": "Holt den Löffel, außer das Double benutzt ihn.",
  "sp_cuillere_ph": [
@@ -427,6 +439,12 @@
   "loeffel zu mir",
   "loffel komm zu mir",
   "loffel komm"
+ ],
+ "sp_cuillere_phfr": [
+  "leufel tsou mir",
+  "leufeul tsou mir",
+  "leufel comme tsou mir",
+  "leufel comme"
  ],
  "sp_failed": "{n}: {r}",
  "sp_handsFull": "Hände voll: Lege zuerst ab ({kdrop})",
@@ -437,6 +455,12 @@
   "ruehre sanft",
   "ruhr sanft",
   "ruhre"
+ ],
+ "sp_melange_phfr": [
+  "rure zanft",
+  "ruré zanfte",
+  "rure zanfte",
+  "rure"
  ],
  "sp_needHeat": "zuerst die Hitze einschalten",
  "sp_needNoHeat": "zuerst die Hitze ausschalten",
@@ -449,6 +473,11 @@
   "alles an seinen platz",
   "an seinen platz",
   "aufraumen"
+ ],
+ "sp_rangement_phfr": [
+  "alesse an zaïnenne plats",
+  "an zaïnenne plats",
+  "aouf roïmenne"
  ],
  "sp_releaseSpoon": "lass den Löffel erst los",
  "sp_stirStopped": "Der Löffel hält an: {r}.",

@@ -757,38 +757,63 @@ func voice_offline() -> void:
 			langs.append(line.substr(5).strip_edges())
 	note("voix : reconnaisseurs Windows installés : " + str(langs))
 	var lang0: String = PC.prefs.lang
+	var langs0: Array = S.voice.langs
+	S.voice.langs = langs
+	var voices := []
+	var ov := []
+	OS.execute("powershell", ["-NoProfile", "-Command", "Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).GetInstalledVoices() | % { 'V|' + $_.VoiceInfo.Culture.Name }"], ov, true)
+	for line in str(ov[0] if ov.size() else "").split("\n"):
+		if line.strip_edges().begins_with("V|"):
+			voices.append(line.strip_edges().substr(2))
 	for lang in ["fr", "de"]:
-		var cul: String = "fr-FR" if lang == "fr" else "de-DE"
-		if not langs.has(cul):
-			note("voix " + lang + " : pas de reconnaisseur " + cul + " sur cette machine → non vérifiée (le jeu affiche alors le menu des sorts)")
+		PC.prefs.lang = lang
+		if langs.is_empty():
+			note("voix : aucun reconnaisseur Windows → non vérifiée (le jeu renvoie au menu des sorts)")
+			break
+		var cul: String = S.lang_culture()
+		var want := "fr-FR" if lang == "fr" else "de-DE"
+		if cul != want:
+			note("voix %s : pas de reconnaisseur %s → reconnaisseur de repli %s (formules allemandes « à la française » ajoutées)" % [lang, want, cul])
+		# voix de synthèse : celle de la langue si installée, sinon la française (lecture « avec l'accent »)
+		var tts_cul := want if voices.has(want) else ("fr-FR" if voices.has("fr-FR") else "")
+		if tts_cul == "":
+			note("voix " + lang + " : pas de voix de synthèse pour fabriquer l'essai → non vérifiée")
 			continue
 		var pfile := ProjectSettings.globalize_path("user://voice_phrases_test.txt")
 		var pf := FileAccess.open(pfile, FileAccess.WRITE)
-		for c in S.phrases(lang):
+		for c in S.all_phrases(cul):
 			pf.store_line(str(c.ph))
 		pf.close()
-		var wav := ProjectSettings.globalize_path("user://voice_test.wav")
-		var say_text := "couteau viens à moi" if lang == "fr" else "Messer komm zu mir"
-		var tts := "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $v = $s.GetInstalledVoices() | ? { $_.VoiceInfo.Culture.Name -eq '%s' } | select -First 1; if (-not $v) { 'NOVOICE'; exit }; $s.SelectVoice($v.VoiceInfo.Name); $s.SetOutputToWaveFile('%s'); $s.Speak('%s'); $s.Dispose(); 'DONE'" % [cul, wav, say_text]
-		var o1 := []
-		OS.execute("powershell", ["-NoProfile", "-Command", tts], o1, true)
-		if str(o1).contains("NOVOICE"):
-			note("voix " + lang + " : pas de voix de synthèse " + cul + " pour fabriquer l'essai → non vérifiée")
-			continue
-		var o2 := []
-		OS.execute("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", S._script_path(), "-culture", cul, "-phrasesFile", pfile, "-timeout", "6", "-wav", wav], o2, true)
-		var txt := ""
-		for line in str(o2[0] if o2.size() else "").split("
-"):
-			if line.strip_edges().begins_with("OK|"):
-				txt = line.strip_edges().split("|")[1]
-		PC.prefs.lang = lang
+		var tb: Dictionary = PC.lang_tables[lang]
+		var ok_n := 0
+		var rep := []
+		for sp in Data.SPELLS:
+			var say_text: String = str(tb["sp_" + sp.id]).replace(",", "").replace("'", " ")
+			var wav := ProjectSettings.globalize_path("user://voice_test.wav")
+			var tts := "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $v = $s.GetInstalledVoices() | ? { $_.VoiceInfo.Culture.Name -eq '%s' } | select -First 1; $s.SelectVoice($v.VoiceInfo.Name); $s.Rate = -1; $s.SetOutputToWaveFile('%s'); $s.Speak('%s'); $s.Dispose(); 'DONE'" % [tts_cul, wav, say_text]
+			OS.execute("powershell", ["-NoProfile", "-Command", tts], [], true)
+			var o2 := []
+			OS.execute("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", S._script_path(), "-culture", cul, "-phrasesFile", pfile, "-timeout", "6", "-wav", wav], o2, true)
+			var txt := ""
+			for line in str(o2[0] if o2.size() else "").split("\n"):
+				if line.strip_edges().begins_with("OK|"):
+					txt = line.strip_edges().split("|")[1]
+			var m = S.match_text(txt) if txt != "" else null
+			var good: bool = m != null and m.id == sp.id
+			ok_n += 1 if good else 0
+			rep.append("« %s » → « %s »%s" % [say_text, txt, "" if good else " ✗"])
+		check("voix %s (reconnaisseur %s, synthèse %s) : %d/%d formules reconnues" % [lang, cul, tts_cul, ok_n, Data.SPELLS.size()], ok_n == Data.SPELLS.size(), " · ".join(rep))
+		# chemin complet du jeu : la phrase reconnue lance bien le sort (couteau en main)
 		await drop()
-		var r = S.handle_transcript(txt, "voice") if txt != "" else null
+		PC.items.tidy(true)
+		await wait(0.3)
+		S.cd = {}
+		var r = S.handle_transcript(str(tb["sp_couteau_ph"][0]), "voice")
 		await wait(3.0)
-		check("voix %s (sans micro, phrase synthétisée) : « %s » reconnue puis lancée" % [lang, say_text], txt != "" and P.held != null and P.held.type == "knife", "reconnu « %s », sortie %s" % [txt, str(o2).substr(0, 200)])
-		PC.prefs.lang = lang0
+		check("voix %s : formule du couteau reconnue puis lancée" % lang, P.held != null and P.held.type == "knife", str(r))
 		await drop()
+	PC.prefs.lang = lang0
+	S.voice.langs = langs0
 
 
 func t_customers() -> void:
@@ -1368,3 +1393,32 @@ func t_lightpan() -> void:
 			worst = maxf(worst, lum[i].max() - lum[i].min())
 	check("tête qui tourne : un même point garde sa luminosité", worst < 0.03, "écart max %.3f" % worst)
 	PC.ui.root.visible = true
+
+
+## Captures d'inspection (diagnostic visuel)
+func t_inspect() -> void:
+	quiet_world()
+	PC.ui.root.visible = false
+	await wait(1.5)
+	var views := [
+		["i01_porte_entree", 0.0, -2.2, Vector3(0, 0.4, 0)],
+		["i02_porte_arriere", 2.2, -5.8, Vector3(2.2, 0.6, -8.0)],
+		["i03_chaudron_haut", 1.6, -4.0, Vector3(0, 2.6, -5.8)],
+		["i04_chaudron_dessous", 0.6, -4.9, Vector3(0, 3.4, -5.8)],
+		["i05_mur_est", 2.4, -2.0, Vector3(4.75, 1.4, -1.6)],
+		["i06_cote_est", 0.5, -1.5, Vector3(4.7, 1.0, -5.0)],
+		["i07_rayon_vente", -2.0, -1.2, Vector3(-4.6, 0.7, -1.6)],
+		["i08_armoire_ingredients", -3.0, -5.0, Vector3(-3.0, 0.8, -7.7)],
+		["i09_coin_ouest", 0.5, -4.5, Vector3(-4.7, 1.0, -6.5)],
+		["i10_ratelier", 0.0, -4.6, Vector3(0, 0.8, -7.6)],
+	]
+	for v in views:
+		await look_from(v[1], v[2], v[3])
+		await shot(v[0])
+	PC.ui.root.visible = true
+	await look_from(-2.6, -4.8, Vector3(-2.6, 0.9, -5.9))
+	await take_tool("knife")
+	await wait(0.5)
+	await shot("i11_couteau_en_main")
+	await look_from(-2.6, -4.8, Vector3(-2.95, 0.95, -5.9))
+	await shot("i12_couteau_planche")

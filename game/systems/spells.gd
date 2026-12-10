@@ -4,8 +4,9 @@ extends Node
 ## Un sort d'invocation fait léviter un objet EXISTANT (aucun ingrédient créé). « Mélange doucement »
 ## passe par Craft.stir (mêmes règles que le mélange manuel).
 ## Voix : reconnaissance vocale hors ligne de Windows (System.Speech, grammaire limitée aux formules),
-## lancée dans un processus PowerShell séparé ; si la langue n'a pas de reconnaisseur installé (souvent
-## l'allemand), le jeu le dit et renvoie au menu des sorts.
+## lancée dans un processus PowerShell séparé. v6.2 : les formules FR et DE sont TOUJOURS acceptées ; si le
+## reconnaisseur de la langue du jeu manque (souvent l'allemand), on prend un autre reconnaisseur installé
+## (français) avec, en plus, les formules allemandes écrites « à la française » (clés sp_<id>_phfr).
 
 var cd := {}
 var stir_tw = null
@@ -238,12 +239,22 @@ static func lev(a: String, b: String) -> int:
 	return prev[n]
 
 
-func phrases(lang: String) -> Array:
+func phrases(lang: String, suffix := "_ph") -> Array:
 	var out := []
 	for sp in Data.SPELLS:
 		var tb: Dictionary = PC.lang_tables.get(lang, {})
-		for ph in tb.get("sp_" + sp.id + "_ph", []):
+		for ph in tb.get("sp_" + sp.id + suffix, []):
 			out.append({"id": sp.id, "ph": ph})
+	return out
+
+
+## Toutes les formules reconnues, quelle que soit la langue de l'interface (français + allemand),
+## plus les formules allemandes « à la française » pour un reconnaisseur français
+func all_phrases(culture := "") -> Array:
+	var out := phrases("fr")
+	out.append_array(phrases("de"))
+	if culture == "" or culture.begins_with("fr"):
+		out.append_array(phrases("de", "_phfr"))
 	return out
 
 
@@ -253,9 +264,7 @@ func match_text(transcript: String):
 		return null
 	var best = null
 	var bs := 0.0
-	var cands := phrases(PC.prefs.lang)
-	if PC.prefs.lang != "fr":
-		cands.append_array(phrases("fr"))
+	var cands := all_phrases()
 	for c in cands:
 		var p := norm(c.ph)
 		var score := 0.0
@@ -316,12 +325,21 @@ func _run_list() -> void:
 	_mutex.unlock()
 
 
+## Reconnaisseur à utiliser : celui de la langue du jeu s'il est installé, sinon un autre (français, allemand,
+## puis n'importe lequel) — les formules des deux langues sont dans la grammaire.
 func lang_culture() -> String:
-	return "fr-FR" if PC.prefs.lang == "fr" else "de-DE"
+	var want := "fr-FR" if PC.prefs.lang == "fr" else "de-DE"
+	var langs: Array = voice.langs
+	if langs.is_empty() or langs.has(want):
+		return want
+	for c in ["fr-FR", "de-DE"]:
+		if langs.has(c):
+			return c
+	return str(langs[0])
 
 
 func voice_available() -> bool:
-	return voice.supported and voice.langs.has(lang_culture())
+	return voice.supported and not voice.langs.is_empty()
 
 
 func start_listening() -> void:
@@ -330,20 +348,21 @@ func start_listening() -> void:
 		return
 	if voice.listening:
 		return
-	if not voice.langs.has(lang_culture()):
+	if voice.langs.is_empty():
 		say(PC.ts("vo_noLang"), "warn")
 		return
+	var cul := lang_culture()
 	if _thread and _thread.is_started():
 		_thread.wait_to_finish()
 	var pf := FileAccess.open("user://voice_phrases.txt", FileAccess.WRITE)
-	for c in phrases(PC.prefs.lang):
+	for c in all_phrases(cul):
 		pf.store_line(str(c.ph))
 	pf.close()
 	voice.listening = true
 	voice.status = "listening"
 	PC.ev("voice", {"status": "listening"})
 	_thread = Thread.new()
-	_thread.start(_run_recognize.bind(lang_culture(), ProjectSettings.globalize_path("user://voice_phrases.txt")))
+	_thread.start(_run_recognize.bind(cul, ProjectSettings.globalize_path("user://voice_phrases.txt")))
 
 
 func _run_recognize(culture: String, pfile: String) -> void:

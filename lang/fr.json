@@ -409,6 +409,7 @@
   "aqua a moi",
   "eau viens a moi"
  ],
+ "sp_aqua_phfr": [],
  "sp_busy": "déjà sous l’effet d’un sort",
  "sp_cast": "✨ {n}",
  "sp_cloneHolds": "ton clone l’utilise",
@@ -420,6 +421,7 @@
   "couteau viens",
   "couteau a moi"
  ],
+ "sp_couteau_phfr": [],
  "sp_cuillere": "Cuillère, à moi",
  "sp_cuillere_d": "Fait venir la cuillère, sauf si le clone l’utilise.",
  "sp_cuillere_ph": [
@@ -427,6 +429,7 @@
   "cuillere viens a moi",
   "cuillere viens"
  ],
+ "sp_cuillere_phfr": [],
  "sp_failed": "{n} : {r}",
  "sp_handsFull": "mains pleines : pose d’abord ce que tu tiens ({kdrop})",
  "sp_melange": "Mélange doucement",
@@ -436,6 +439,7 @@
   "melange",
   "remue doucement"
  ],
+ "sp_melange_phfr": [],
  "sp_needHeat": "il faut d’abord allumer la chauffe",
  "sp_needNoHeat": "éteins d’abord la chauffe",
  "sp_noObject": "objet introuvable",
@@ -448,6 +452,7 @@
   "a sa place",
   "rangement"
  ],
+ "sp_rangement_phfr": [],
  "sp_releaseSpoon": "lâche la cuillère d’abord",
  "sp_stirStopped": "La cuillère s’arrête : {r}.",
  "sp_tidy": "✨ {n} objet(s) rangé(s)",

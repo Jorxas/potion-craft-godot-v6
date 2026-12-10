@@ -12,11 +12,11 @@ const ARM := 1.05
 const REACH_D := 0.34
 const SHOULDER := Vector3(0.3, -0.5, 0.32)
 const POSE := {
-	"ing": [0, 0.035, -0.06, 0, 0, 0], "seed": [0, 0.035, -0.06, 0, 0, 0], "knife": [0, 0.02, -0.08, 0, 0, 0],
+	"ing": [0, 0.035, -0.06, 0, 0, 0], "seed": [0, 0.035, -0.06, 0, 0, 0], "knife": [0, 0.02, -0.06, 0, 0, 0],
 	"pestle": [0, 0.0, -0.05, 0.4, 0, 0], "spoon": [0, -0.04, -0.05, 0.3, 0, 0.3], "jug": [0, -0.02, -0.05, 0, 0.4, 0],
 	"can": [0.02, -0.03, -0.06, 0, 0.6, 0], "bottle": [0, -0.01, -0.05, 0, 0, 0],
 }
-const GRIP := {"spoon": [0, 0.5, 0], "knife": [0, 0.012, -0.06], "pestle": [0, 0.15, 0], "jug": [-0.085, 0.12, 0], "can": [0, 0.22, 0], "bottle": [0, 0.1, 0], "ing": [0, 0, 0], "seed": [0, 0, 0]}
+const GRIP := {"spoon": [0, 0.5, 0], "knife": [0, 0.012, 0.06], "pestle": [0, 0.15, 0], "jug": [-0.085, 0.12, 0], "can": [0, 0.22, 0], "bottle": [0, 0.1, 0], "ing": [0, 0, 0], "seed": [0, 0, 0]}
 
 var pos: Vector3:
 	get:
@@ -105,16 +105,29 @@ func _set_layers(n: Node, l: int) -> void:
 		_set_layers(c, l)
 
 
+## v6.2 : le sorcier n'a pas de bras — seuls des GANTS magiques flottent et manipulent les objets
+## (pas de peau, pas de manche ; un revers évasé et un liseré doré, légère lueur).
+const GLOVE := 0x3c2a5e
+const GLOVE_GLOW := 0x6a4aa8
+
+
+static func glove_mat() -> StandardMaterial3D:
+	return Mk.mat(GLOVE, {"rough": 0.55, "emissive": GLOVE_GLOW, "emi": 0.18})
+
+
 func _build_hand() -> void:
 	hand_g = Mk.node(anchor, Vector3.ZERO, "Hand")
-	var skin := Mk.mat(0xe8b894, {"rough": 0.7})
-	var sleeve := Mk.mat(0x1f6f6a, {"rough": 0.85})
+	var glove := glove_mat()
 	var trim := Mk.mat(0xe8c060, {"metal": 0.5, "rough": 0.4})
-	Mk.mi(hand_g, Mk.sph(0.045, 12, 10), skin, Vector3.ZERO, Vector3.ZERO, Vector3(1, 0.7, 1.2), false)
+	Mk.mi(hand_g, Mk.sph(0.045, 12, 10), glove, Vector3.ZERO, Vector3.ZERO, Vector3(1, 0.7, 1.2), false)
 	for i in range(4):
-		Mk.mi(hand_g, Mk.cap(0.009, 0.048), skin, Vector3(-0.025 + i * 0.017, 0.012, -0.05), Vector3(-1.2, 0, 0), Vector3.ONE, false)
-	arm_mi = Mk.mi(anchor, Mk.cyl(0.045, 0.055, 0.32, 10), sleeve, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
-	cuff_mi = Mk.mi(anchor, Mk.cyl(0.056, 0.056, 0.025, 12), trim, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		Mk.mi(hand_g, Mk.cap(0.009, 0.048), glove, Vector3(-0.025 + i * 0.017, 0.012, -0.05), Vector3(-1.2, 0, 0), Vector3.ONE, false)
+	Mk.mi(hand_g, Mk.cap(0.01, 0.04), glove, Vector3(0.04, -0.004, -0.012), Vector3(-0.9, 0, -0.9), Vector3.ONE, false)
+	arm_mi = Mk.mi(anchor, Mk.cyl(0.045, 0.055, 0.32, 10), glove, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	arm_mi.visible = false   # pas de bras
+	# revers du gant : court, évasé vers l'arrière, liseré doré
+	cuff_mi = Mk.mi(anchor, Mk.cyl(0.042, 0.052, 0.032, 14), glove, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	Mk.mi(cuff_mi, Mk.cyl(0.054, 0.054, 0.008, 14), trim, Vector3(0, -0.016, 0), Vector3.ZERO, Vector3.ONE, false)
 
 
 func camera() -> Camera3D:
@@ -146,8 +159,13 @@ func setup_vr() -> void:
 	origin.add_child(ctl_r)
 	for c in [ctl_l, ctl_r]:
 		var g := Mk.node(c, Vector3.ZERO)
-		Mk.mi(g, Mk.sph(0.04, 10, 8), Mk.mat(0xe8b894, {"rough": 0.7}), Vector3(0, -0.02, 0.05), Vector3.ZERO, Vector3(1, 0.7, 1.3), false)
-		Mk.mi(g, Mk.cyl(0.045, 0.05, 0.12, 10), Mk.mat(0x1f6f6a), Vector3(0, -0.03, 0.15), Vector3(PI / 2, 0, 0), Vector3.ONE, false)
+		# gant magique flottant (pas de bras) : paume, doigts, revers évasé à liseré doré
+		var gm := glove_mat()
+		Mk.mi(g, Mk.sph(0.04, 10, 8), gm, Vector3(0, -0.02, 0.05), Vector3.ZERO, Vector3(1, 0.7, 1.3), false)
+		for i in range(4):
+			Mk.mi(g, Mk.cap(0.008, 0.042), gm, Vector3(-0.022 + i * 0.015, -0.01, 0.0), Vector3(-1.3, 0, 0), Vector3.ONE, false)
+		Mk.mi(g, Mk.cyl(0.046, 0.06, 0.05, 12), gm, Vector3(0, -0.025, 0.11), Vector3(PI / 2, 0, 0), Vector3.ONE, false)
+		Mk.mi(g, Mk.cyl(0.062, 0.062, 0.01, 12), Mk.mat(0xe8c060, {"metal": 0.5, "rough": 0.4}), Vector3(0, -0.025, 0.135), Vector3(PI / 2, 0, 0), Vector3.ONE, false)
 	laser = Mk.mi(ctl_r, Mk.cyl(0.002, 0.002, 1.0, 6), Mk.umat(0x9fe6ff, {"alpha": 0.5}), Vector3(0, 0, -0.5), Vector3(PI / 2, 0, 0), Vector3.ONE, false)
 	xr_cam.current = true
 	cam.current = false
@@ -761,12 +779,11 @@ func _update_hand(dt: float) -> void:
 	var wrist := hand_g.position + Vector3(0.015, -0.025, 0.035)
 	var d := SHOULDER - wrist
 	var len := d.length()
-	arm_mi.visible = hand_g.visible
+	arm_mi.visible = false   # v6.2 : gants seuls, pas de bras
 	cuff_mi.visible = hand_g.visible
 	if len > 0.001:
 		var q := Quaternion(Vector3.DOWN, d / len)
-		arm_mi.transform = Transform3D(Basis(q).scaled(Vector3(0.62, len / 0.32, 0.62)), wrist + d * 0.5)
-		cuff_mi.transform = Transform3D(Basis(q), wrist)
+		cuff_mi.transform = Transform3D(Basis(q), wrist + d / len * 0.012)
 
 
 func _near_hit(cp: Vector3, up: float, back: float) -> Vector3:

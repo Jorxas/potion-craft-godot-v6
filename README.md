@@ -13,6 +13,19 @@ n'ont pas été modifiés (voir §6).
 
 ## v6.2 — éclairage stable (10 décembre 2026)
 
+- **Gants magiques** : le sorcier n'a pas de bras — plus de main de peau ni de manche, seulement des gants
+  violets flottants à revers doré (PC et VR).
+- **Couteau** tenu par le manche, lame vers l'avant (avant : la main tenait la lame).
+- **Porte d'entrée** : le soubassement de pierre ne barre plus le bas de la porte.
+- **Hotte au-dessus du chaudron** fermée (on voyait au travers par-dessous).
+- **Étagère à potions** (derrière le chaudron) ouverte : ce n'est plus un bloc qui ressemble à une armoire fermée.
+- **Armoire à ingrédients** : bocaux remontés au-dessus de l'établi (1,0 / 1,45 / 1,9 m) et prise possible
+  depuis le devant de l'établi (portée 2,9 m) ; sacs et caisse en bas.
+- **Mur est** (ancien miroir) : tableau, étagère de livres et flacons, appliques.
+- **Formules vocales FR et DE** : les deux langues sont toujours acceptées ; sans reconnaisseur allemand
+  Windows, le reconnaisseur français est utilisé avec les formules allemandes écrites « à la française ».
+  Test : 5/5 formules reconnues dans chaque langue. Pour une meilleure reconnaissance allemande : Windows →
+  Heure et langue → Langue → Deutsch → Options → « Reconnaissance vocale ».
 - **Vraie cause du « la lumière s'éteint quand je bouge la souris »** : la « vignette de confort » était un voile
   noir plein écran à 55 % affiché à chaque mouvement de souris / flèches → l'image perdait la moitié de sa
   luminosité puis revenait. Retirée (et son option dans les Réglages). Test de non-régression : `--test=lightpan`.

@@ -15,7 +15,7 @@ var FOUNTAIN := Vector3(-4.4, 0.9, -4.3)
 var SALE_SLOTS: Array = []
 var STAND_SLOTS: Array = [Vector3(2.05, 0.92, -1.15), Vector3(2.5, 0.92, -1.15), Vector3(2.95, 0.92, -1.15)]
 var RACK_SLOTS: Array = []
-var CABINET := {"x0": -4.6, "x1": -1.4, "z": -7.32, "rows": [0.62, 1.12, 1.62, 2.12]}
+var CABINET := {"x0": -4.6, "x1": -1.4, "z": -7.32, "rows": [1.0, 1.45, 1.9]}   # v6.2 : rangées au-dessus de l'établi
 var LECTERN := Vector3(3.2, 1.08, -3.9)
 var CRATE := Vector3(-2.1, 0.78, -4.05)
 var MANNEQUIN := Vector3(3.75, 0, -6.55)
@@ -131,7 +131,9 @@ func _shop() -> void:
 	var t := 0.25
 	var h: float = SH.h
 	# façade sud : porte (x ±0.7) et deux fenêtres
-	bx("stone", SH.x0, 0, -t, SH.x1, 0.5, 0, 0xc8c0b0)
+	# soubassement de pierre de part et d'autre de la porte (v6.2 : il ne barre plus le bas de la porte)
+	bx("stone", SH.x0, 0, -t, -0.7, 0.5, 0, 0xc8c0b0)
+	bx("stone", 0.7, 0, -t, SH.x1, 0.5, 0, 0xc8c0b0)
 	var segs := [[SH.x0, FWIN[0][0]], [FWIN[0][1], -0.7], [0.7, FWIN[1][0]], [FWIN[1][1], SH.x1]]
 	for s in segs:
 		bx("plaster", s[0], 0.5, -t, s[1], h, 0, 0xf2e2c4)
@@ -192,7 +194,10 @@ func _shop() -> void:
 		var a := i * TAU / 3.0 + 0.4
 		bx("iron", cos(a) * 0.62 - 0.03, 0.36, -5.8 + sin(a) * 0.62 - 0.03, cos(a) * 0.62 + 0.03, 0.62, -5.8 + sin(a) * 0.62 + 0.03, 0x303030)
 	Mk.solid_cyl(self, 0, -5.8, 0.95)
-	B.mesh_at("stone", M.stone, Mk.cyl(0.55, 1.05, 0.9, 16, false), Vector3(0, h - 0.45, -5.8), Vector3.ZERO, Vector3.ONE, PC.col(0x9a9284))
+	# hotte de pierre au-dessus du chaudron (v6.2 : fermée, sinon on voyait au travers par-dessous)
+	B.mesh_at("stone", M.stone, Mk.cyl(0.55, 1.05, 0.9, 16, true), Vector3(0, h - 0.45, -5.8), Vector3.ZERO, Vector3.ONE, PC.col(0x9a9284))
+	B.mesh_at("color", M.color, Mk.cyl(0.98, 0.98, 0.012, 16), Vector3(0, h - 0.906, -5.8), Vector3.ZERO, Vector3.ONE, PC.col(0x0c0907))
+	B.mesh_at("darkwood", M.darkwood, Mk.cyl(1.07, 1.07, 0.06, 16), Vector3(0, h - 0.87, -5.8), Vector3.ZERO, Vector3.ONE, PC.col(0x4a3020))
 	# Fontaine d'eau (mur ouest)
 	bx("stone", -4.75, 0, -4.8, -4.15, 0.85, -3.8, 0xb4aca0, true)
 	bx("stone", -4.75, 0.85, -4.75, -4.35, 1.9, -3.85, 0xa49c90)
@@ -214,8 +219,39 @@ func _shop() -> void:
 	Mk.solid(self, -4.7, 0, -7.75, -1.3, 2.4, -7.28)
 	for y in CABINET.rows:
 		bx("wood", -4.62, y - 0.04, -7.7, -1.38, y, -7.3, 0xb08a60)
+	# bas de l'armoire (sous les bocaux, caché par l'établi) : sacs de toile et caisse, pur décor
+	for sk in [[-4.2, 0x7a6444], [-3.55, 0x6e5a3c], [-2.9, 0x846c4a]]:
+		Mk.mi(self, Mk.sph(0.24, 10, 8), Mk.mat(sk[1], {"rough": 1.0}), Vector3(sk[0], 0.36, -7.5), Vector3.ZERO, Vector3(1.0, 1.0, 0.8))
+	bx("wood", -2.3, 0.12, -7.66, -1.45, 0.62, -7.32, 0x9a7048)
+	# Mur est (ancien miroir) : tableau, étagère murale de livres et de flacons, appliques
+	bx("darkwood", 4.69, 1.15, -2.35, 4.75, 2.15, -0.95, 0x4a3020)
+	bx("color", 4.686, 1.6, -2.27, 4.69, 2.07, -1.03, 0x86b4d8)
+	bx("color", 4.686, 1.23, -2.27, 4.69, 1.62, -1.03, 0x7a9a58)
+	B.mesh_at("color", M.color, Mk.sph(0.34, 12, 8), Vector3(4.684, 1.42, -1.95), Vector3.ZERO, Vector3(0.02, 0.7, 0.95), PC.col(0x557a3c))
+	B.mesh_at("color", M.color, Mk.sph(0.28, 12, 8), Vector3(4.682, 1.45, -1.32), Vector3.ZERO, Vector3(0.02, 0.8, 0.95), PC.col(0x4a6a34))
+	B.mesh_at("color", M.color, Mk.cyl(0.08, 0.08, 0.004, 14), Vector3(4.683, 1.9, -1.35), Vector3(0, 0, PI / 2), Vector3.ONE, PC.col(0xf8e8a0))
+	bx("color", 4.672, 1.58, -1.78, 4.68, 1.8, -1.6, 0xe8dcc4)
+	B.mesh_at("color", M.color, Mk.cone(0.13, 0.14, 4), Vector3(4.674, 1.87, -1.69), Vector3(0, PI / 4, 0), Vector3(0.1, 1, 1), PC.col(0x8a4a3a))
+	bx("darkwood", 4.45, 2.4, -2.5, 4.75, 2.45, -0.8, 0x5a3a24)
+	for bk in range(9):
+		var bz := -2.42 + bk * 0.1
+		var bh: float = [0.26, 0.3, 0.22, 0.28, 0.24, 0.3, 0.2, 0.27, 0.25][bk]
+		bx("color", 4.5, 2.45, bz, 4.7, 2.45 + bh, bz + 0.08, [0x7a2a2a, 0x2a4a7a, 0x3a6a3a, 0x8a6a2a, 0x5a2a6a, 0x2a5a5a][bk % 6])
+	for fl in [[-1.35, 0x5aa8ff], [-1.15, 0xff8a5a], [-0.95, 0x8adf7a]]:
+		B.mesh_at("color", M.color, Mk.cyl(0.035, 0.05, 0.16, 10), Vector3(4.6, 2.53, fl[0]), Vector3.ZERO, Vector3.ONE, PC.col(fl[1]))
+	for sz in [-2.7, -0.6]:
+		bx("iron", 4.68, 1.5, sz - 0.04, 4.75, 1.58, sz + 0.04, 0x303030)
+		cy("color", 4.62, 1.58, sz, 0.03, 0.03, 0.16, 8, 0xf0e8d0)
+		B.mesh_at("color", M.color, Mk.sph(0.022, 8, 6), Vector3(4.62, 1.78, sz), Vector3.ZERO, Vector3(1, 1.6, 1), PC.col(0xffc860))
 	# Râtelier de potions (stockage, mur nord derrière le chaudron)
-	bx("darkwood", -1.0, 0, -7.75, 1.0, 1.7, -7.45, 0x5a3a24, true)
+	# étagère OUVERTE (v6.2 : c'était un bloc plein qui ressemblait à une armoire fermée et cachait les potions)
+	bx("darkwood", -1.0, 0, -7.75, 1.0, 1.7, -7.7, 0x5a3a24)
+	bx("darkwood", -1.0, 0, -7.75, -0.95, 1.7, -7.4, 0x5a3a24)
+	bx("darkwood", 0.95, 0, -7.75, 1.0, 1.7, -7.4, 0x5a3a24)
+	bx("darkwood", -1.0, 1.66, -7.75, 1.0, 1.72, -7.38, 0x4a2e1c)
+	bx("darkwood", -1.0, 0, -7.75, 1.0, 0.1, -7.4, 0x4a2e1c)
+	bx("wood", -0.95, 0.2, -7.72, 0.95, 0.24, -7.42, 0xb08a60)
+	Mk.solid(self, -1.0, 0, -7.75, 1.0, 1.72, -7.4)
 	for y in [0.75, 1.3]:
 		bx("wood", -0.98, y - 0.04, -7.72, 0.98, y, -7.42, 0xb08a60)
 		for x in [-0.7, -0.24, 0.24, 0.7]:
