@@ -395,27 +395,25 @@ func _process(delta: float) -> void:
 
 
 ## Éclairage intérieur / extérieur selon le lieu et l'ouverture des volets (comme la v3)
+var _lamp_t := 0.0
+
+
 func _lighting(dt: float) -> void:
 	var W = PC.world
-	var inside: bool = PC.player.zone == "shop"
+	# v6.2 : éclairage stable — ne dépend plus de la zone du joueur (boutique / jardin / rue),
+	# sinon la lumière « s'allumait / s'éteignait » en franchissant une porte. Transitions lentes.
 	var sh: Array = PC.items.shutters
 	var open := 0.0
 	for s in sh:
 		if s.open:
 			open += 0.5
-	var k := minf(1.0, dt * 2.0)
+	var k := minf(1.0, dt * 0.8)
 	var env: Environment = W.env.environment if W.env is WorldEnvironment else W.env
 	if env:
-		env.ambient_light_energy += ((0.36 + 0.3 * open if inside else 0.85) - env.ambient_light_energy) * k
-	for i in range(W.window_lights.size()):
-		var o: bool = i < sh.size() and sh[i].open
-		var l: SpotLight3D = W.window_lights[i]
-		l.light_energy += ((1.1 if o else 0.0) - l.light_energy) * k
-		var m: Material = W.shafts[i].material_override
-		if m is StandardMaterial3D:
-			m.albedo_color.a += ((0.15 if o else 0.0) - m.albedo_color.a) * k
+		env.ambient_light_energy += ((0.5 + 0.15 * minf(open, 1.0)) - env.ambient_light_energy) * k
 	var dmg: bool = PC.game.damage
-	var lamp_want: float = (0.15 if dmg else (1.1 if PC.G.upgrades.get("renovation", false) else 0.8)) * ((0.5 + randf() * 0.5) if dmg else 1.0)
-	W.lamp_light.light_energy += (lamp_want - W.lamp_light.light_energy) * minf(1.0, dt * 3.0)
-	W.lamp_light.light_color = PC.col(0xff6a4a) if dmg else PC.col(0xffc888)
-	W.work_light.light_energy = 0.6 + 0.3 * open if inside else 0.25
+	_lamp_t += dt
+	var lamp_want: float = (0.3 + 0.12 * sin(_lamp_t * 9.0) * sin(_lamp_t * 2.3)) if dmg else (1.1 if PC.G.upgrades.get("renovation", false) else 0.9)
+	W.lamp_light.light_energy += (lamp_want - W.lamp_light.light_energy) * minf(1.0, dt * 2.0)
+	W.lamp_light.light_color = W.lamp_light.light_color.lerp(PC.col(0xff6a4a) if dmg else PC.col(0xffc888), minf(1.0, dt * 2.0))
+	W.work_light.light_energy += (0.75 - W.work_light.light_energy) * k

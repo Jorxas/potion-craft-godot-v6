@@ -32,7 +32,7 @@ var sun: DirectionalLight3D
 var hearth_light: OmniLight3D
 var lamp_light: OmniLight3D
 var work_light: OmniLight3D
-var window_lights: Array = []
+var window_lights: Array = []   # vide depuis v6.2 (rayons retirés)
 var shafts: Array = []
 var anim: Array = []              # callables (dt, t) appelées chaque image
 var city_banners: Array = []
@@ -498,18 +498,7 @@ func _lights() -> void:
 	add_child(back)
 	# lanterne visible
 	Mk.mi(self, Mk.box(0.22, 0.3, 0.22), Mk.mat(0xffd890, {"emissive": 0xffc060, "emi": 2.0}), Vector3(-1.2, 2.95, -2.6))
-	for w in FWIN:
-		var l := SpotLight3D.new()
-		l.light_color = PC.col(0xfff0d0)
-		l.light_energy = 0.0
-		l.spot_range = 9.0
-		l.spot_angle = 40.0
-		l.position = Vector3((w[0] + w[1]) / 2.0, 2.4, 1.2)
-		add_child(l)
-		l.look_at(Vector3((w[0] + w[1]) / 4.0, 0, -3.5))
-		window_lights.append(l)
-		var sh := Mk.mi(self, Mk.quad(1.3, 4.2), Mk.umat(0xfff0c8, {"additive": true, "alpha": 0.0, "double": true}), Vector3((w[0] + w[1]) / 2.0, 1.3, -1.6), Vector3(-0.95, 0, 0), Vector3.ONE, false)
-		shafts.append(sh)
+	# (v6.2 : rayons de soleil des fenêtres retirés — projecteurs + faisceaux additifs)
 
 
 # ------------------------------------------------------------------ Repères de navigation des personnages

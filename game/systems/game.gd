@@ -543,7 +543,7 @@ func apply_upgrade_visuals() -> void:
 	PC.items.stand_g.visible = reno
 	PC.items.rack_upper.visible = reno
 	PC.world.lamp_light.light_color = PC.col(0xffb870 if reno else 0xffc888)
-	PC.world.lamp_light.light_energy = 1.25 if reno else 1.0
+	# (énergie de la lampe gérée en douceur par main._lighting)
 	decor.visible = reno
 	for b in PC.world.city_banners:
 		b.visible = g.upgrades.city

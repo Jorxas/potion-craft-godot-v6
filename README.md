@@ -11,6 +11,15 @@ n'ont pas été modifiés (voir §6).
 
 ---
 
+## v6.2 — éclairage stable (10 décembre 2026)
+
+- **Plus de lumière qui « s'allume / s'éteint »** : l'ambiance et la lampe de l'établi ne dépendent plus
+  de la zone du joueur (boutique / jardin / rue). Avant, franchir une porte faisait sauter la lumière.
+  Le clavier n'y était pour rien (déplacement lu par position physique : WASD = ZQSD, QWERTZ OK).
+- **Rayons de soleil retirés** (projecteurs des fenêtres + faisceaux additifs).
+- Feu du chaudron : scintillement doux (plus de valeur aléatoire à chaque image), allumage progressif.
+- Lampe : transitions douces (rénovation, dégâts).
+
 ## v6.1 — changements (10 décembre 2026)
 
 - **Luminosité** baissée (exposition, soleil, lumière ambiante et rayons des fenêtres) et réglable :

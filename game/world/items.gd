@@ -1762,7 +1762,9 @@ func update(dt: float, t: float) -> void:
 	liquid.visible = C.doses > 0 or C.ruined != null
 	liq_ang += dt * (0.6 if C.heat else 0.12)
 	liq_mat.set_shader_parameter("ang", liq_ang)
-	W().hearth_light.light_energy = (1.6 + randf() * 0.4) if C.heat else 0.0
+	# flamme : scintillement doux (pas de valeur aléatoire à chaque image) + allumage/extinction progressifs
+	var hw: float = (1.6 + 0.15 * sin(t * 7.0) + 0.1 * sin(t * 11.3)) if C.heat else 0.0
+	W().hearth_light.light_energy += (hw - W().hearth_light.light_energy) * minf(1.0, dt * 3.0)
 	if C.heat:
 		for i in range(flame_ms.size()):
 			flame_ms[i].scale = Vector3(1, 0.8 + sin(t * 14.0 + i * 2) * 0.2 + randf() * 0.1, 1)
