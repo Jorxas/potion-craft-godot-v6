@@ -97,6 +97,8 @@ lang/, audio/, addons/godotopenxrvendors/ (chargeurs OpenXR)
 - Toute nouvelle clé de texte va dans **les deux** fichiers de langue ; le test `lang` le vérifie.
 - Pas d'histoire (pas d'Éliane, de mère, de médaillon…) : le test `lang` cherche ces noms.
 - Ne pas versionner `.godot/`, `android/`, `build/`, les `.apk`.
-- Les fichiers binaires (`.png`, `.wav`, `.dll`, `.so`…) passent par **Git LFS** (`.gitattributes`) :
-  installer git-lfs avant de cloner, sinon les chargeurs OpenXR seront des fichiers texte vides.
+- **Pas de Git LFS** : les chargeurs OpenXR (`addons/godotopenxrvendors/.bin/`, `.dll`/`.so` de quelques Mo)
+  sont stockés normalement, pour que « Download ZIP » et `git clone` donnent les vrais fichiers. Ne pas
+  réactiver LFS pour eux : un ZIP GitHub contiendrait alors des pointeurs texte de 132 octets, et Godot
+  afficherait « libgodotopenxrvendors.dll is either not designed to run on Windows… (0xc000012f) ».
 - Ne présenter comme vérifié que ce qui a réellement été exécuté.
