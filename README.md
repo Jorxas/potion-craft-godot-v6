@@ -19,15 +19,21 @@ n'ont pas été modifiés (voir §6).
   lichen-lanterne), Minéraux et raretés, Graines (y compris les graines hybrides), Fioles vides, **Potions
   finies**. Le panier garde les quantités de toutes les catégories ; le compteur de l'onglet indique combien de
   lots y sont choisis.
-- **Potions finies commandées** : elles arrivent bouchées (qualité « bonne ») et se rangent sur l'étagère à
-  potions, ou sont posées près de la caisse si l'étagère est pleine.
+- **Livraison sur le comptoir, rangement magique** : le coursier se place devant le comptoir et y pose la caisse
+  (plus au sol). Un clic l'ouvre : chaque objet en sort et s'envole tout seul, en tournant, jusqu'à sa place :
+  ingrédients dans leur bocal, fioles dans la caisse à bouteilles, graines dans le **nouveau coffret à graines**
+  (près de la porte du jardin, un sachet visible par espèce en stock), potions finies sur l'étagère à potions.
+  Le stock augmente à l'arrivée de chaque objet ; on n'a rien à ranger soi-même.
+- **Potions finies commandées** : elles arrivent bouchées (qualité « bonne ») sur l'étagère à potions, ou à
+  côté de la caisse si l'étagère est pleine.
 - **Argent infini (provisoire, pour tester)** : activé par défaut (`Data.ECON.infinite_money = true`). La caisse
   affiche « ∞ écus (argent infini, test) », rien ne la débite, et les trois améliorations s'achètent tout de
   suite au registre. Pour retrouver l'économie normale : mettre `infinite_money` à `false` dans
   `game/core/data.gd`, ou lancer avec `godot --path . -- --argent=normal`. Les tests automatiques gardent
   l'économie normale (ils vérifient les débits), sauf le scénario `money`.
-- Tests : nouveau scénario `money` ; `supply` vérifie que tout est commandable et la livraison de potions.
-  `--test=all` : 121 contrôles, 0 échec.
+- Tests : nouveau scénario `money` ; `supply` vérifie que tout est commandable, la caisse posée sur le
+  comptoir, le rangement à l'arrivée et la livraison de potions et de graines. `--test=all` : 124 contrôles,
+  0 échec. Captures de la livraison : `godot --path . -- --test=delivery --shots=DOSSIER`.
 
 ## v6.2 — éclairage stable (10 décembre 2026)
 

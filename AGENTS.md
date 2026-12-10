@@ -16,7 +16,8 @@ Le détail complet est dans `README.md` ; les licences dans `CREDITS.md`.
 
 ## État (v6.3, 10 décembre 2026)
 
-v6.3 : tout se commande au registre (onglets par catégorie, potions finies comprises) et **argent infini
+v6.3 : tout se commande au registre (onglets par catégorie, potions finies comprises), la caisse est posée
+sur le comptoir et s'ouvre en rangeant tout par magie (coffret à graines ajouté), et **argent infini
 activé provisoirement pour les tests** (`Data.ECON.infinite_money` ; `-- --argent=normal` pour l'économie
 normale). Voir « v6.3 » en tête du README.
 

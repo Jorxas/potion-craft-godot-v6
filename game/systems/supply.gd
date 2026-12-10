@@ -16,6 +16,8 @@ var merchant_left := 0.0
 var crate_node: Node3D
 var crate_inter: Inter
 var courier: NPC
+var flying: Array = []    # v6.3 : objets qui s'envolent de la caisse vers leur rangement
+var _gen := 0             # change à chaque nouvelle partie : un vol en cours n'ajoute rien à la partie suivante
 
 
 func say(t: String, k := "info") -> void:
@@ -35,6 +37,11 @@ func reset() -> void:
 		PC.npcs.despawn(courier)
 	courier = null
 	_remove_crate()
+	_gen += 1
+	for n in flying:
+		if is_instance_valid(n):
+			n.queue_free()
+	flying.clear()
 	merchant_t = Data.MERCHANT.first_visit
 
 
@@ -150,14 +157,23 @@ func _deliver_crate() -> void:
 	courier = n
 	var box := Mk.node(n.c.arm_r.hand, Vector3(-0.2, 0.05, 0.25))
 	Mk.mi(box, Mk.box(0.5, 0.32, 0.36), Mk.mat(0x9a7048))
+	var gen := _gen
 	var dropped := func(x: NPC) -> void:
-		box.queue_free()
-		_place_crate()
-		x.c.set_anim("wave")
-		say(PC.ts("msg_crateArrived"), "good")
-		PC.ev("crate", {"phase": "arrived", "pos": PC.world.spots.crateDrop})
-		PC.after(1.2, func(): PC.npcs.leave(x), "game")
-	PC.npcs.go_to(n, PC.world.spots.crateDrop + Vector3(0.6, 0, 0.3), dropped, PC.world.spots.crateDrop)
+		# v6.3 : il pose la caisse SUR le comptoir (elle glisse de ses mains jusqu'au plateau)
+		x.c.set_anim("give")
+		box.reparent(self)
+		var on_counter := func():
+			if is_instance_valid(box):
+				box.queue_free()
+			if gen != _gen or PC.G.supply.get("crate") == null:
+				return
+			_place_crate()
+			x.c.set_anim("wave")
+			say(PC.ts("msg_crateArrived"), "good")
+			PC.ev("crate", {"phase": "arrived", "pos": PC.world.spots.crateDrop})
+			PC.after(1.2, func(): PC.npcs.leave(x), "game")
+		PC.move_to(box, PC.world.spots.crateDrop + Vector3(0, 0.16, 0), 0.5, on_counter, 0.15)
+	PC.npcs.go_to(n, PC.world.spots.courierStand, dropped, PC.world.spots.crateDrop)
 
 
 func _place_crate() -> void:
@@ -175,35 +191,108 @@ func unpack_crate() -> void:
 	var c = PC.G.supply.crate
 	if c == null or c.state != "arrived":
 		return
+	# v6.3 : ouverture magique — chaque objet sort de la caisse et s'envole tout seul jusqu'à son rangement
+	# (bocal de l'ingrédient, coffret à graines, caisse à fioles, étagère à potions). Le stock augmente à l'arrivée.
+	var from: Vector3 = crate_node.global_position + Vector3(0, 0.3, 0)
 	var out := []
+	var jobs := []   # [fabrique du modèle, destination, à l'arrivée]
+	var free_slots: Array = PC.items.rack_slots.filter(func(s): return s.item == null and s.enabled())
 	var k := 0
 	for l in c.lines:
+		var id: String = l.id
 		var q: int = l.qty * l.get("n", 1)
-		if str(l.id).begins_with("potion_"):
+		out.append(PC.item_name(id) + " ×" + str(q))
+		if id.begins_with("potion_"):
 			for i in range(q):
-				_deliver_potion(str(l.id).substr(7), k)
+				var slot = free_slots[k] if k < free_slots.size() else null
+				jobs.append({"potion": id.substr(7), "slot": slot, "k": k})
 				k += 1
+			continue
+		var vis := mini(q, 3)   # au plus 3 objets volants par ligne ; le stock est réparti entre eux
+		for i in range(vis):
+			var share: int = q / vis + (1 if i < q % vis else 0)
+			jobs.append({"id": id, "n": share})
+	var step := minf(0.14, 4.0 / maxf(1.0, jobs.size()))
+	for i in range(jobs.size()):
+		var j: Dictionary = jobs[i]
+		if j.has("potion"):
+			_fly_potion(j.potion, j.slot, j.k, from, i * step)
 		else:
-			PC.game.inv_add(l.id, q, "crate")
-		out.append(PC.item_name(l.id) + " ×" + str(q))
+			_fly_stock(j.id, j.n, from, i * step)
 	PC.G.supply.crate = null
-	PC.items.fx_sparkle(crate_node.global_position + Vector3(0, 0.4, 0), 0xffe9a0, 20)
+	PC.items.fx_sparkle(from + Vector3(0, 0.1, 0), 0xffe9a0, 28)
 	PC.ev("crate", {"phase": "unpacked", "pos": crate_node.global_position})
 	_remove_crate()
-	say(PC.ts("msg_crateUnpacked", {"n": ", ".join(PackedStringArray(out))}), "good")
+	say(PC.ts("msg_crateUnpacked", {"n": ", ".join(PackedStringArray(out))}), "magic")
 
 
-## v6.3 : potion finie commandée → bouteille bouchée rangée sur l'étagère à potions (sinon posée près de la caisse)
-func _deliver_potion(rid: String, k: int) -> Item:
+## Où se range un article du stock
+func store_pos(id: String) -> Vector3:
+	for J in PC.items.jars:
+		if J.id == id:
+			return J.g.global_position + Vector3(0, 0.22, 0)
+	if id.begins_with("graine_") and PC.items.seed_box:
+		return PC.items.seed_box.global_position + Vector3(0, 0.62, 0)
+	return PC.world.CRATE + Vector3(0, 0.3, 0)   # fioles : caisse à bouteilles
+
+
+func _fly_stock(id: String, n: int, from: Vector3, delay: float) -> void:
+	var gen := _gen
+	var go := func():
+		if gen != _gen:
+			return
+		var node := Node3D.new()
+		add_child(node)
+		node.global_position = from
+		var m: Node3D = PC.items.ing_model(id, "whole") if Data.ING.has(id) else (PC.items.build_bottle("round", false) if id == "fiole" else PC.items.seed_model(id))
+		node.add_child(m)
+		flying.append(node)
+		var to := store_pos(id)
+		var landed := func():
+			flying.erase(node)
+			if is_instance_valid(node):
+				node.queue_free()
+			if gen != _gen:
+				return
+			PC.game.inv_add(id, n, "crate")
+			PC.items.fx_sparkle(to, Data.ING.get(id, Data.ITEMS.get(id, {})).get("color", 0xffe9a0), 8)
+		var spin := func(kk: float) -> void:
+			if is_instance_valid(node):
+				node.rotation.y = kk * 12.0   # tourne sur lui-même pendant le vol
+		PC.tween(1.1, spin, null, "game")
+		PC.move_to(node, to, 1.1, landed, 0.9)
+	PC.after(delay, go, "game")
+
+
+func _fly_potion(rid: String, slot, k: int, from: Vector3, delay: float) -> void:
+	var gen := _gen
+	var go := func():
+		if gen != _gen:
+			return
+		var it: Item = _deliver_potion(rid, k, from)
+		if it == null:
+			return
+		var to: Vector3 = slot.pos + Vector3(0, slot.opts.get("dy", 0.0), 0) if slot != null else it.obj.global_position
+		it.obj.global_position = from
+		var landed := func():
+			if gen != _gen or it.dead:
+				return
+			if slot != null and slot.item == null:
+				slot.put(it)
+			elif not PC.items.rack_store(it):
+				PC.items.place_world(it, PC.world.spots.crateDrop + Vector3(-0.45 + (k % 5) * 0.16, 0.01, 0.0))
+			PC.items.fx_sparkle(to + Vector3(0, 0.15, 0), 0xffe9a0, 8)
+		PC.move_to(it.obj, to, 1.2, landed, 0.9)
+	PC.after(delay, go, "game")
+
+
+## v6.3 : potion finie commandée → bouteille bouchée (elle s'envole ensuite vers l'étagère à potions)
+func _deliver_potion(rid: String, _k: int, at: Vector3) -> Item:
 	var r := Data.recipe(rid)
 	if r.is_empty():
 		return null
 	var pot := {"id": PC.uid("pot"), "recipe": rid, "quality": "good", "color": r.color, "inclusion": r.inclusion}
-	var base: Vector3 = crate_node.global_position if crate_node else PC.world.spots.crateDrop
-	var it: Item = PC.items.create("bottle", {"shape": "round", "corked": true, "potion": pot, "level": 1.0}, base + Vector3(0, 0.4, 0))
-	if not PC.items.rack_store(it):
-		PC.items.place_world(it, base + Vector3(-0.45 + (k % 5) * 0.16, 0.03, 0.35 + (k / 5) * 0.16))
-	return it
+	return PC.items.create("bottle", {"shape": "round", "corked": true, "potion": pot, "level": 1.0}, at)
 
 
 func _remove_crate() -> void:

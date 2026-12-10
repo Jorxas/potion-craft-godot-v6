@@ -34,6 +34,8 @@ var tools := {}
 var homes := {}
 var jars: Array = []
 var crate_display: Array = []
+var seed_box: Node3D                ## v6.3 : coffret à graines près de la porte du jardin
+var seed_display: Array = []        ## sachets visibles (un par espèce en stock)
 var plaque: Node3D
 var plaque_label: Label3D
 var lever_arm: Node3D
@@ -579,6 +581,7 @@ func build() -> void:
 	_fountain()
 	_cabinet()
 	_crate()
+	_seed_box()
 	_shelf_and_rack()
 	_tool_homes()
 	_surfaces()
@@ -1254,11 +1257,53 @@ func refresh_stock_views() -> void:
 	var nb: int = PC.G.stock.get("fiole", 0)
 	for i in range(crate_display.size()):
 		crate_display[i].visible = i < mini(6, nb)
+	for m in seed_display:
+		m.visible = PC.G.stock.get(m.get_meta("id"), 0) > 0
 	for s in shelf_slots:
 		draw_tag(s)
 	if plaque:
 		plaque.visible = PC.G.upgrades.get("ownership", false)
 		plaque_label.text = PC.ts("plaque_owner") + "\n" + (PC.player_name() if PC.player_name() != "" else PC.ts("plaque_noname"))
+
+
+# ------------------------------------------------------------------ Coffret à graines (v6.3)
+## Les graines n'avaient pas de rangement visible : un coffret ouvert près de la porte du jardin montre un
+## sachet par espèce en stock ; c'est là que les graines livrées s'envolent.
+const SEED_BOX := Vector3(1.3, 0, -7.52)
+
+
+func _seed_box() -> void:
+	seed_box = Mk.node(self, SEED_BOX)
+	var wood := Mk.mat(0x7a5232, {"rough": 0.85})
+	var dark := Mk.mat(0x4a2e1c)
+	Mk.mi(seed_box, Mk.box(0.44, 0.5, 0.3), wood, Vector3(0, 0.25, 0))                 # pied
+	Mk.mi(seed_box, Mk.box(0.48, 0.04, 0.34), dark, Vector3(0, 0.52, 0))                # plateau
+	for x in [-0.23, 0.23]:
+		Mk.mi(seed_box, Mk.box(0.02, 0.1, 0.34), dark, Vector3(x, 0.59, 0))
+	for z in [-0.16, 0.16]:
+		Mk.mi(seed_box, Mk.box(0.48, 0.1, 0.02), dark, Vector3(0, 0.59, z))
+	Mk.mi(seed_box, Mk.box(0.48, 0.02, 0.32), wood, Vector3(0, 0.79, -0.23), Vector3(1.2, 0, 0))   # couvercle ouvert, penché en arrière
+	var ids := Data.ITEMS.keys().filter(func(k): return str(k).begins_with("graine_"))
+	for i in range(ids.size()):
+		var m := seed_model(ids[i])
+		m.position = Vector3(-0.16 + (i % 4) * 0.105, 0.54, -0.06 + (i / 4) * 0.12)
+		m.scale = Vector3.ONE * 0.8
+		m.set_meta("id", ids[i])
+		seed_box.add_child(m)
+		seed_display.append(m)
+	Mk.proxy(seed_box, Mk.box_shape(0.5, 0.7, 0.36), Vector3(0, 0.35, 0))
+	var lab := func(_h):
+		var n := 0
+		for k in ids:
+			n += PC.G.stock.get(k, 0)
+		return PC.ts("lbl_seedBox", {"k": n})
+	var clk := func(_h):
+		var out := []
+		for k in ids:
+			if PC.G.stock.get(k, 0) > 0:
+				out.append(PC.item_name(k) + " ×" + str(PC.G.stock[k]))
+		say(PC.ts("msg_seedBox", {"n": ", ".join(PackedStringArray(out)) if not out.is_empty() else PC.ts("inv_empty")}), "info")
+	inter("seedBox", seed_box, 2.2, lab, clk)
 
 
 # ------------------------------------------------------------------ Caisse à bouteilles (trois formes)

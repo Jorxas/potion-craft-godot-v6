@@ -543,7 +543,8 @@ func _spots() -> void:
 	S.call("streetW", -20, 5); S.call("streetE", 25, 5); S.call("shopFront", 0, 1.8); S.call("doorOut", 0, 0.7); S.call("doorIn", 0, -0.8)
 	S.call("counterA", -2.5, -2.3); S.call("counterB", -0.6, -2.3); S.call("waitW1", 3.9, -1.0); S.call("waitW2", 3.9, -2.05); S.call("waitW3", 3.2, -0.45)
 	S.call("shelfSpot", -3.75, -1.6); S.call("standSpot", 2.5, -0.45); S.call("shopFrontL", -2.6, 2.4); S.call("shopFrontR", 2.6, 2.4)
-	S.call("merchantSpot", -2.3, -0.75); S.call("merchantCart", -3.35, -0.6); S.call("crateDrop", -1.0, -1.25)
+	S.call("merchantSpot", -2.3, -0.75); S.call("merchantCart", -3.35, -0.6); S.call("courierStand", -1.55, -2.3)
+	spots["crateDrop"] = Vector3(-1.55, COUNTER_TOP, -3.05)   # v6.3 : la caisse est posée SUR le comptoir
 	street_loop = [Vector3(-18, 0, 3.2), Vector3(-8, 0, 5.5), Vector3(4, 0, 4.2), Vector3(10, 0, 3.0), Vector3(20, 0, 5.8), Vector3(10, 0, 7.0), Vector3(-2, 0, 6.2), Vector3(-14, 0, 6.5)]
 
 

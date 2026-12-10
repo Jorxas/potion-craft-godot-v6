@@ -910,8 +910,12 @@ func t_supply() -> void:
 	check("caisse : commandée (frais + articles)", PC.G.supply.crate != null and PC.G.money == 60 - (4 + 10 + 11), "argent %d" % PC.G.money)
 	var dl := await until(func(): return PC.supply.crate_node != null, Data.CRATE.delay + 60.0)
 	check("caisse : le coursier la dépose à l'intérieur", dl and PC.world.inside_shop(PC.supply.crate_node.global_position))
+	check("caisse : posée sur le comptoir (pas au sol)", dl and absf(PC.supply.crate_node.global_position.y - PC.world.COUNTER_TOP) < 0.05, str(PC.supply.crate_node.global_position) if dl else "")
 	await use("deliveryCrate")
-	check("caisse : déballée, stock augmenté", PC.G.stock.ecaille == e0 + 1 and PC.G.supply.crate == null, "écaille %d → %d" % [e0, PC.G.stock.ecaille])
+	var flew := await until(func(): return not PC.supply.flying.is_empty(), 3.0)
+	check("caisse : à l'ouverture, les objets s'envolent vers leur rangement", flew and PC.G.supply.crate == null)
+	var stored := await until(func(): return PC.G.stock.ecaille == e0 + 1 and PC.supply.flying.is_empty(), 10.0)
+	check("caisse : rangé tout seul (stock augmenté à l'arrivée au bocal)", stored, "écaille %d → %d" % [e0, PC.G.stock.ecaille])
 	# v6.3 : tout se commande (ingrédients sauf l'eau, graines, fioles, potions finies), classé par catégorie
 	var absent := []
 	for k in Data.ING:
@@ -935,18 +939,23 @@ func t_supply() -> void:
 	var pl := [Data.crate_good("potion_soin").duplicate(), Data.crate_good("potion_feu").duplicate()]
 	pl[0].n = 2
 	pl[1].n = 1
+	var sd := Data.crate_good("graine_baie").duplicate()
+	sd.n = 2
+	pl.append(sd)
+	var gb0: int = PC.G.stock.get("graine_baie", 0)
 	var cnt := func(rid): return PC.items.all.filter(func(it): return not it.dead and it.type == "bottle" and it.data.get("potion") != null and it.data.potion.get("recipe") == rid).size()
 	var s0: int = cnt.call("soin")
 	var f0: int = cnt.call("feu")
 	PC.supply.order_crate(pl)
-	check("caisse de potions : commandée", PC.G.supply.crate != null and PC.G.money == 500 - (4 + 48 + 36), "argent %d" % PC.G.money)
+	check("caisse de potions : commandée", PC.G.supply.crate != null and PC.G.money == 500 - (4 + 48 + 36 + 6), "argent %d" % PC.G.money)
 	PC.G.supply.crate.due = PC.time   # pas besoin d'attendre le délai complet une deuxième fois
 	var dl2 := await until(func(): return PC.supply.crate_node != null, 60.0)
 	if dl2:
 		await use("deliveryCrate")
-	await wait(1.0)
+	await wait(4.0)
 	var on_rack: int = PC.items.rack_slots.filter(func(sl): return sl.item and sl.item.data.get("potion") != null and sl.item.data.potion.get("recipe") in ["soin", "feu"]).size()
 	var corked: int = PC.items.all.filter(func(it): return not it.dead and it.type == "bottle" and it.data.get("potion") != null and it.data.potion.get("recipe") == "feu" and it.data.get("corked", false)).size()
+	check("caisse : graines envolées dans le coffret à graines", PC.G.stock.get("graine_baie", 0) == gb0 + 2 and PC.items.seed_box != null, "graines %d → %d" % [gb0, PC.G.stock.get("graine_baie", 0)])
 	check("caisse de potions : 2 soins + 1 feu livrés, bouchés, sur l'étagère", dl2 and cnt.call("soin") == s0 + 2 and cnt.call("feu") == f0 + 1 and corked >= 1 and on_rack >= 3, "soin %d → %d, feu %d → %d, sur l'étagère %d" % [s0, cnt.call("soin"), f0, cnt.call("feu"), on_rack])
 	# réserve de secours
 	PC.G.stock.fiole = 0
@@ -972,6 +981,35 @@ func t_supply() -> void:
 			ok = false
 			miss.append(k)
 	check("approvisionnement : chaque ingrédient a une source dans la boutique ou le jardin", ok, ", ".join(PackedStringArray(miss)))
+
+
+## v6.3 (rendu) : livraison posée sur le comptoir, objets qui s'envolent, coffret à graines
+func t_delivery() -> void:
+	quiet_world()
+	PC.G.money = 900
+	var lines := []
+	for id in ["champignon", "cristal", "graine_menthe", "fiole", "potion_soin", "potion_givre"]:
+		var g: Dictionary = Data.crate_good(id).duplicate()
+		g.n = 2
+		lines.append(g)
+	PC.supply.order_crate(lines)
+	PC.G.supply.crate.due = PC.time
+	await until(func(): return PC.supply.courier != null and PC.supply.courier.alive, 20.0)
+	await until(func(): return PC.supply.courier.path.is_empty() or PC.supply.crate_node != null, 60.0)
+	await look_from(-1.3, -5.0, Vector3(-1.55, 1.1, -2.6))
+	await shot("d1_livreur_au_comptoir")
+	await until(func(): return PC.supply.crate_node != null, 10.0)
+	await wait(0.3)
+	await shot("d2_caisse_sur_le_comptoir")
+	await look_from(-1.0, -1.6, Vector3(-2.4, 1.3, -6.0))
+	PC.supply.unpack_crate()
+	await wait(0.75)
+	await shot("d3_objets_qui_s_envolent")
+	await wait(4.0)
+	await shot("d4_ranges")
+	await look_from(1.3, -6.0, Vector3(1.3, 0.5, -7.6))
+	await shot("d5_coffret_a_graines")
+	check("livraison : captures", true, shot_dir)
 
 
 ## v6.3 : argent infini (mode test du jeu) — rien ne débite la caisse, tout s'achète
