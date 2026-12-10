@@ -11,6 +11,24 @@ n'ont pas été modifiés (voir §6).
 
 ---
 
+## v6.3 — tout se commande au registre, argent infini pour les tests (10 décembre 2026)
+
+- **Le jeu se suffit à lui-même** : le jardin donne les plantes gratuitement (une graine rendue à chaque
+  récolte), Dorn le marchand ambulant passe régulièrement dans la boutique, et la caisse du registre livre tout.
+- **Commande au registre classée par catégorie** (onglets) : Plantes (y compris menthe ardente et
+  lichen-lanterne), Minéraux et raretés, Graines (y compris les graines hybrides), Fioles vides, **Potions
+  finies**. Le panier garde les quantités de toutes les catégories ; le compteur de l'onglet indique combien de
+  lots y sont choisis.
+- **Potions finies commandées** : elles arrivent bouchées (qualité « bonne ») et se rangent sur l'étagère à
+  potions, ou sont posées près de la caisse si l'étagère est pleine.
+- **Argent infini (provisoire, pour tester)** : activé par défaut (`Data.ECON.infinite_money = true`). La caisse
+  affiche « ∞ écus (argent infini, test) », rien ne la débite, et les trois améliorations s'achètent tout de
+  suite au registre. Pour retrouver l'économie normale : mettre `infinite_money` à `false` dans
+  `game/core/data.gd`, ou lancer avec `godot --path . -- --argent=normal`. Les tests automatiques gardent
+  l'économie normale (ils vérifient les débits), sauf le scénario `money`.
+- Tests : nouveau scénario `money` ; `supply` vérifie que tout est commandable et la livraison de potions.
+  `--test=all` : 121 contrôles, 0 échec.
+
 ## v6.2 — éclairage stable (10 décembre 2026)
 
 - **Gants magiques** : le sorcier n'a pas de bras — plus de main de peau ni de manche, seulement des gants

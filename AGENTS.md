@@ -14,7 +14,12 @@ Le détail complet est dans `README.md` ; les licences dans `CREDITS.md`.
 - Textes en français et en allemand (`lang/fr.json`, `lang/de.json`, **mêmes clés obligatoires**).
 - Tout le code est en GDScript, sans scène éditée à la main : `game/main.gd` construit le monde par le code.
 
-## État (v6.2, 10 décembre 2026)
+## État (v6.3, 10 décembre 2026)
+
+v6.3 : tout se commande au registre (onglets par catégorie, potions finies comprises) et **argent infini
+activé provisoirement pour les tests** (`Data.ECON.infinite_money` ; `-- --argent=normal` pour l'économie
+normale). Voir « v6.3 » en tête du README.
+
 
 Luminosité baissée et réglable, miroir retiré, bug de la carafe corrigé, affichage VR amélioré (MSAA 4x,
 matières anti-scintillement, panneau d'interface repositionné) : voir « v6.2 » et « v6.1 » en tête du README. Ces
@@ -31,6 +36,7 @@ Dans les commandes ci-dessous, `godot` = le chemin de l'exécutable Godot.
 | jouer au clavier et à la souris | `godot --path .` |
 | ouvrir l'éditeur | `godot --path . -e` (au premier lancement, Godot importe les fichiers : quelques secondes) |
 | jouer en allemand | `godot --path . -- --lang=de` |
+| jouer avec l'économie normale (pas d'argent infini) | `godot --path . -- --argent=normal` |
 | **jouer en VR (casque Meta Quest relié au PC)** | `godot --path . --xr-mode on` |
 | VR + une potion de chaque type sur l'étagère (pour tester les effets) | `godot --path . --xr-mode on -- --potions` |
 | tous les tests automatiques | `godot --headless --path . --fixed-fps 60 -- --test=all` |

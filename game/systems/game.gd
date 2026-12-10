@@ -41,7 +41,7 @@ func new_state() -> Dictionary:
 	for s in ["graine_menthe", "graine_racine", "graine_piment", "graine_champignon", "graine_mousse", "graine_baie"]:
 		stock[s] = 2
 	return {
-		"money": Data.ECON.start_money, "stock": stock,
+		"money": Data.ECON.infinite_amount if PC.infinite_money else Data.ECON.start_money, "stock": stock,
 		"good": 0, "bad": 0, "tx": {}, "wronged": [], "warnings": [], "journal": [],
 		"garden": [
 			{"species": "menthe", "stage": 3, "t": 0.0, "watered": true},
@@ -79,7 +79,10 @@ func inv_has(id: String, n := 1) -> bool:
 
 
 func add_money(n: int, why := "", tx := "") -> void:
-	PC.G.money += n
+	if PC.infinite_money:
+		PC.G.money = maxi(PC.G.money, Data.ECON.infinite_amount)   # la caisse ne baisse jamais (statistiques gardées)
+	else:
+		PC.G.money += n
 	if n > 0:
 		PC.G.stats.revenue += n
 	else:

@@ -40,6 +40,7 @@ var shop_goods: Array = []
 var shop_buy: Callable
 var book := {"tab": "recipes", "sel": null}
 var crate_qty := {}
+var crate_cat := "plants"   # v6.3 : catégorie affichée dans le registre (Data.CRATE_CATS)
 var _hud_t := 0.0
 var _heard_t := 0.0
 # VR
@@ -750,7 +751,7 @@ func open_inventory() -> void:
 	var box := _ov_box("inventory")
 	_title(box, T("inv_title"))
 	var G := PC.G
-	_lbl(box, T("ui_money", {"m": G.money}), 19, GOLD)
+	_lbl(box, T("ui_money", {"m": PC.money_text()}), 19, GOLD)
 	var any := false
 	var ids: Array = G.stock.keys()
 	ids.sort()
@@ -784,6 +785,17 @@ func open_ledger() -> void:
 		_lbl(box, st, 16, GOOD, true)
 	else:
 		_lbl(box, T("led_crateHelp", {"f": Data.CRATE.fee, "s": roundi(Data.CRATE.delay)}), 14, DIM, true)
+		# v6.3 : tout se commande, classé par catégorie (un onglet par catégorie, le panier les garde toutes)
+		var tabs := HBoxContainer.new()
+		tabs.add_theme_constant_override("separation", 6)
+		box.add_child(tabs)
+		for cat in Data.CRATE_CATS:
+			var nb := 0
+			for g in Data.CRATE.goods:
+				if g.cat == cat:
+					nb += crate_qty.get(g.id, 0)
+			var tb := _btn(tabs, T("led_cat_" + cat) + (" (%d)" % nb if nb > 0 else ""), _crate_tab.bind(cat), cat == crate_cat)
+			tb.tooltip_text = T("led_cat_" + cat)
 		var grid := GridContainer.new()
 		grid.columns = 8   # deux articles par ligne : le registre tient en 720 px de haut
 		grid.add_theme_constant_override("h_separation", 6)
@@ -792,15 +804,19 @@ func open_ledger() -> void:
 		for i in range(Data.CRATE.goods.size()):
 			var g: Dictionary = Data.CRATE.goods[i]
 			var n: int = crate_qty.get(g.id, 0)
+			if n > 0:
+				var ln := g.duplicate()
+				ln.n = n
+				lines.append(ln)
+			if g.cat != crate_cat:
+				continue
 			var l := _lbl(grid, "%s ×%d — %d %s" % [PC.item_name(g.id), g.qty, g.price, T("coin_short")], 15)
 			l.custom_minimum_size = Vector2(250, 0)
 			_btn(grid, "−", _crate_add.bind(g.id, -1), n <= 0)
 			_lbl(grid, str(n), 16, GOLD).custom_minimum_size = Vector2(26, 0)
 			_btn(grid, "+", _crate_add.bind(g.id, 1), n >= 5)
-			if n > 0:
-				var ln := g.duplicate()
-				ln.n = n
-				lines.append(ln)
+		if crate_cat == "potions":
+			_lbl(box, T("led_potionsHelp"), 14, DIM, true)
 		var cost: int = PC.supply.crate_cost(lines) if not lines.is_empty() else 0
 		var row := HBoxContainer.new()
 		box.add_child(row)
@@ -818,7 +834,7 @@ func open_ledger() -> void:
 		l2.custom_minimum_size = Vector2(430, 0)
 		if owned:
 			_lbl(row2, T("led_owned"), 16, GOOD)
-		elif offered:
+		elif offered or PC.infinite_money:   # v6.3 : en argent infini (test), tout s'achète tout de suite
 			_btn(row2, T("led_buy", {"c": u.cost}) if can else T("led_cant", {"m": u.cost - G.money}), _buy_upgrade.bind(u.id), not can)
 		else:
 			_lbl(row2, T("led_at", {"n": u.at}), 15, DIM)
@@ -827,6 +843,11 @@ func open_ledger() -> void:
 
 func _crate_add(id: String, d: int) -> void:
 	crate_qty[id] = clampi(crate_qty.get(id, 0) + d, 0, 5)
+	open_ledger()
+
+
+func _crate_tab(cat: String) -> void:
+	crate_cat = cat
 	open_ledger()
 
 
@@ -853,7 +874,7 @@ func shop_open(title: String, goods: Array, buy_cb: Callable) -> void:
 func _draw_shop() -> void:
 	var box := _ov_box("shop")
 	_title(box, shop_title)
-	_lbl(box, T("shop_sub", {"m": PC.G.money}), 15, DIM, true)
+	_lbl(box, T("shop_sub", {"m": PC.money_text()}), 15, DIM, true)
 	for k in range(shop_goods.size()):
 		var g: Dictionary = shop_goods[k]
 		var nm := PC.item_name(g.id) + (" ×" + str(g.qty) if g.qty > 1 else "")
@@ -1153,7 +1174,7 @@ func update(dt: float) -> void:
 	if _hud_t > 0:
 		return
 	_hud_t = 0.2
-	hud.money.text = T("ui_money", {"m": G.money})
+	hud.money.text = T("ui_money", {"m": PC.money_text()}) + ("  " + T("ui_moneyTest") if PC.infinite_money else "")
 	hud.trust.text = T("ui_trust", {"n": G.good})
 	hud.complaints.text = T("ui_complaints", {"n": G.bad, "m": Data.ECON.max_complaints})
 	hud.complaints.add_theme_color_override("font_color", BAD if G.bad >= 4 else (GOLD if G.bad >= 2 else INK))

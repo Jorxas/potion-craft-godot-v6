@@ -506,7 +506,7 @@ func run(name: String) -> void:
 	log_line("début : " + name + " · langue " + PC.prefs.lang)
 	var list: Array = Array(name.split(","))
 	if name == "all":
-		list = ["boot", "door", "jug", "recipes", "mannequin", "clone", "spells", "customers", "supply", "garden", "recover", "upgrades", "lang", "gameover"]
+		list = ["boot", "door", "jug", "recipes", "mannequin", "clone", "spells", "customers", "supply", "money", "garden", "recover", "upgrades", "lang", "gameover"]
 	for t in list:
 		log_line("=== " + t + " (langue " + PC.prefs.lang + ")")
 		if t != list[0]:
@@ -903,7 +903,7 @@ func t_supply() -> void:
 	PC.ui._crate_add("ecaille", 1)
 	PC.ui._crate_add("plume", 1)
 	var e0: int = PC.G.stock.ecaille
-	var lines := [Data.CRATE.goods[8].duplicate(), Data.CRATE.goods[9].duplicate()]
+	var lines := [Data.crate_good("ecaille").duplicate(), Data.crate_good("plume").duplicate()]
 	lines[0].n = 1
 	lines[1].n = 1
 	PC.ui._crate_order(lines)
@@ -912,6 +912,42 @@ func t_supply() -> void:
 	check("caisse : le coursier la dépose à l'intérieur", dl and PC.world.inside_shop(PC.supply.crate_node.global_position))
 	await use("deliveryCrate")
 	check("caisse : déballée, stock augmenté", PC.G.stock.ecaille == e0 + 1 and PC.G.supply.crate == null, "écaille %d → %d" % [e0, PC.G.stock.ecaille])
+	# v6.3 : tout se commande (ingrédients sauf l'eau, graines, fioles, potions finies), classé par catégorie
+	var absent := []
+	for k in Data.ING:
+		if k != "eau" and Data.crate_good(k).is_empty():
+			absent.append(k)
+	for k in Data.ITEMS:
+		if Data.crate_good(k).is_empty():
+			absent.append(k)
+	for rid in Data.RECIPES:
+		if Data.crate_good("potion_" + rid).is_empty():
+			absent.append("potion_" + rid)
+	var badcat := Data.CRATE.goods.filter(func(g): return not (g.get("cat", "") in Data.CRATE_CATS))
+	check("caisse : tout est commandable, chaque article dans une catégorie", absent.is_empty() and badcat.is_empty(), "manque %s" % str(absent))
+	await use("ledger")
+	PC.ui._crate_tab("potions")
+	await frames(2)
+	check("registre : onglet « potions finies »", PC.ui.overlay == "ledger" and PC.ui.crate_cat == "potions")
+	PC.ui.close_overlay()
+	# commande de potions finies : livrées bouchées sur l'étagère à potions
+	PC.G.money = 500
+	var pl := [Data.crate_good("potion_soin").duplicate(), Data.crate_good("potion_feu").duplicate()]
+	pl[0].n = 2
+	pl[1].n = 1
+	var cnt := func(rid): return PC.items.all.filter(func(it): return not it.dead and it.type == "bottle" and it.data.get("potion") != null and it.data.potion.get("recipe") == rid).size()
+	var s0: int = cnt.call("soin")
+	var f0: int = cnt.call("feu")
+	PC.supply.order_crate(pl)
+	check("caisse de potions : commandée", PC.G.supply.crate != null and PC.G.money == 500 - (4 + 48 + 36), "argent %d" % PC.G.money)
+	PC.G.supply.crate.due = PC.time   # pas besoin d'attendre le délai complet une deuxième fois
+	var dl2 := await until(func(): return PC.supply.crate_node != null, 60.0)
+	if dl2:
+		await use("deliveryCrate")
+	await wait(1.0)
+	var on_rack: int = PC.items.rack_slots.filter(func(sl): return sl.item and sl.item.data.get("potion") != null and sl.item.data.potion.get("recipe") in ["soin", "feu"]).size()
+	var corked: int = PC.items.all.filter(func(it): return not it.dead and it.type == "bottle" and it.data.get("potion") != null and it.data.potion.get("recipe") == "feu" and it.data.get("corked", false)).size()
+	check("caisse de potions : 2 soins + 1 feu livrés, bouchés, sur l'étagère", dl2 and cnt.call("soin") == s0 + 2 and cnt.call("feu") == f0 + 1 and corked >= 1 and on_rack >= 3, "soin %d → %d, feu %d → %d, sur l'étagère %d" % [s0, cnt.call("soin"), f0, cnt.call("feu"), on_rack])
 	# réserve de secours
 	PC.G.stock.fiole = 0
 	PC.G.money = 0
@@ -936,6 +972,33 @@ func t_supply() -> void:
 			ok = false
 			miss.append(k)
 	check("approvisionnement : chaque ingrédient a une source dans la boutique ou le jardin", ok, ", ".join(PackedStringArray(miss)))
+
+
+## v6.3 : argent infini (mode test du jeu) — rien ne débite la caisse, tout s'achète
+func t_money() -> void:
+	quiet_world()
+	PC.infinite_money = true
+	PC.game.restart()
+	quiet_world()
+	await wait(0.5)
+	var G := PC.G
+	var m0: int = G.money
+	check("argent infini : caisse pleine au départ", m0 >= Data.ECON.infinite_amount, "argent %d" % m0)
+	var big := []
+	for g in Data.CRATE.goods:
+		var ln: Dictionary = g.duplicate()
+		ln.n = 5
+		big.append(ln)
+	var ok: bool = PC.supply.order_crate(big)
+	check("argent infini : la plus grosse caisse possible se commande", ok and G.money == m0, "argent %d → %d" % [m0, G.money])
+	G.offers = ["renovation", "ownership", "city"]
+	for u in Data.UPGRADES:
+		PC.game.buy_upgrade(u.id, null)
+		await wait(0.3)
+	check("argent infini : toutes les améliorations achetées, caisse intacte", G.upgrades.renovation and G.upgrades.ownership and G.upgrades.city and G.money == m0, "argent %d" % G.money)
+	await wait(0.6)
+	check("argent infini : le HUD affiche ∞", PC.ui.hud.money.text.contains("∞"), PC.ui.hud.money.text)
+	PC.infinite_money = false
 
 
 func s_in_merchant(k: String) -> bool:
@@ -1276,6 +1339,14 @@ func t_shots() -> void:
 	PC.ui.open_ledger()
 	await wait(0.5)
 	await shot("11_registre")
+	PC.ui._crate_add("potion_soin", 2)
+	PC.ui._crate_add("cristal", 1)
+	PC.ui._crate_tab("potions")
+	await wait(0.3)
+	await shot("11b_registre_potions")
+	PC.ui._crate_tab("seeds")
+	await wait(0.3)
+	await shot("11c_registre_graines")
 	PC.ui.close_overlay()
 	await drop()
 	var n: NPC = PC.game.spawn_free_customer("lumiere")

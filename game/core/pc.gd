@@ -30,6 +30,7 @@ var rack
 
 var test_mode := false
 var args := {}                        ## arguments après « -- » : --lang=de, --test=nom, --xr=off…
+var infinite_money := false           ## v6.3 : argent infini (Data.ECON.infinite_money, --argent=infini|normal)
 
 var _handlers := {}
 var _timers: Array = []
@@ -52,6 +53,9 @@ func _init() -> void:
 		var p := s.split("=", true, 1)
 		args[p[0]] = p[1] if p.size() > 1 else "1"
 	test_mode = args.has("test")
+	# les tests automatiques gardent l'économie normale (ils vérifient les débits), sauf --argent=infini
+	var am := str(args.get("argent", "normal" if test_mode else ("infini" if Data.ECON.infinite_money else "normal")))
+	infinite_money = am in ["infini", "infinite", "unendlich", "1"]
 	prefs.lang = "fr" if OS.get_locale_language() == "fr" else "de"
 	_load_prefs()
 	if args.get("lang", "") in ["fr", "de"]:
@@ -375,6 +379,8 @@ func toast(text: String, kind := "info") -> void:
 
 # ------------------------------------------------------------------ Noms affichés (ingrédients, objets, potions)
 func item_name(id: String) -> String:
+	if id.begins_with("potion_"):
+		return ts("rec_" + id.substr(7))
 	if has_key("ing_" + id):
 		return ts("ing_" + id)
 	return ts("item_" + id)
@@ -395,12 +401,17 @@ func price_of(p: Dictionary) -> int:
 	return roundi(r.price * Data.ECON.quality_price.get(p.quality, 1.0))
 
 
+## Argent affiché : « ∞ » en mode argent infini
+func money_text() -> String:
+	return "∞" if infinite_money else str(G.money)
+
+
 ## Où trouver un ingrédient ou un objet (jardin, marchand ambulant, caisse de livraison, fontaine, fusion)
 func source_hint(id: String) -> String:
 	var d: Dictionary = Data.ING.get(id, Data.ITEMS.get(id, {}))
 	var src: Array = d.get("sources", [])
 	if id.begins_with("graine_") or id == "fiole":
-		src = ["merchant"] if d.has("price") else ["hybrid"]
+		src = ["merchant", "crate"] if d.has("price") else ["hybrid", "crate"]
 		if id == "fiole":
 			src = ["merchant", "crate"]
 	var out := []

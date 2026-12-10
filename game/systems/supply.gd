@@ -90,7 +90,7 @@ func buy_merchant(good: Dictionary) -> bool:
 	PC.G.stats.merchant += 1
 	var nm := PC.item_name(good.id) + (" ×" + str(good.qty) if good.qty > 1 else "")
 	PC.ev("buy", {"good": good, "pos": merchant.pos + Vector3(0, 1.2, 0)})
-	say(PC.ts("msg_bought", {"n": nm, "p": good.price, "m": PC.G.money}), "good")
+	say(PC.ts("msg_bought", {"n": nm, "p": good.price, "m": PC.money_text()}), "good")
 	merchant.c.set_anim("give")
 	_coins(merchant.pos + Vector3(0, 1.15, 0), mini(4, maxi(1, ceili(good.price / 3.0))))
 	return true
@@ -176,15 +176,34 @@ func unpack_crate() -> void:
 	if c == null or c.state != "arrived":
 		return
 	var out := []
+	var k := 0
 	for l in c.lines:
 		var q: int = l.qty * l.get("n", 1)
-		PC.game.inv_add(l.id, q, "crate")
+		if str(l.id).begins_with("potion_"):
+			for i in range(q):
+				_deliver_potion(str(l.id).substr(7), k)
+				k += 1
+		else:
+			PC.game.inv_add(l.id, q, "crate")
 		out.append(PC.item_name(l.id) + " ×" + str(q))
 	PC.G.supply.crate = null
 	PC.items.fx_sparkle(crate_node.global_position + Vector3(0, 0.4, 0), 0xffe9a0, 20)
 	PC.ev("crate", {"phase": "unpacked", "pos": crate_node.global_position})
 	_remove_crate()
 	say(PC.ts("msg_crateUnpacked", {"n": ", ".join(PackedStringArray(out))}), "good")
+
+
+## v6.3 : potion finie commandée → bouteille bouchée rangée sur l'étagère à potions (sinon posée près de la caisse)
+func _deliver_potion(rid: String, k: int) -> Item:
+	var r := Data.recipe(rid)
+	if r.is_empty():
+		return null
+	var pot := {"id": PC.uid("pot"), "recipe": rid, "quality": "good", "color": r.color, "inclusion": r.inclusion}
+	var base: Vector3 = crate_node.global_position if crate_node else PC.world.spots.crateDrop
+	var it: Item = PC.items.create("bottle", {"shape": "round", "corked": true, "potion": pot, "level": 1.0}, base + Vector3(0, 0.4, 0))
+	if not PC.items.rack_store(it):
+		PC.items.place_world(it, base + Vector3(-0.45 + (k % 5) * 0.16, 0.03, 0.35 + (k / 5) * 0.16))
+	return it
 
 
 func _remove_crate() -> void:

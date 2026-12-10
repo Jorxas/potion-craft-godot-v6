@@ -15,6 +15,10 @@ const ECON := {
 	"first_order": 14.0,                               # v6 : mode libre dès le début
 	"complaint_delay": 40.0,
 	"max_complaints": 5,
+	# v6.3 (tests) : argent infini par défaut pour essayer toutes les fonctions (marchand, caisse, améliorations).
+	# Mettre false pour retrouver l'économie normale, ou lancer avec « -- --argent=normal ».
+	"infinite_money": true,
+	"infinite_amount": 999999,
 }
 
 const UPGRADES := [
@@ -39,8 +43,8 @@ const ING := {
 	"ecaille": {"color": 0xffb454, "model": "scale", "states": ["whole"], "sources": ["merchant", "crate"], "price": 9},
 	"plume": {"color": 0x5fd1c9, "model": "feather", "states": ["whole", "crushed"], "sources": ["merchant", "crate"], "price": 10},
 	"miroir": {"color": 0xd8e6ff, "model": "shard", "states": ["whole", "crushed"], "sources": ["merchant", "crate"], "price": 8},
-	"ardente": {"color": 0xffa040, "model": "mint", "states": ["whole"], "sources": ["hybrid"]},
-	"lichen": {"color": 0xc8f080, "model": "lichen", "states": ["whole"], "sources": ["hybrid"]},   # v6
+	"ardente": {"color": 0xffa040, "model": "mint", "states": ["whole"], "sources": ["hybrid", "crate"]},
+	"lichen": {"color": 0xc8f080, "model": "lichen", "states": ["whole"], "sources": ["hybrid", "crate"]},   # v6
 }
 const ING_ORDER := ["champignon", "mousse", "baie", "menthe", "racine", "piment", "cristal", "ecaille", "plume", "miroir", "ardente", "lichen"]
 
@@ -70,18 +74,39 @@ const MERCHANT := {
 		{"id": "graine_mousse", "qty": 1, "price": 2}, {"id": "graine_baie", "qty": 1, "price": 2},
 	],
 }
-## Caisse de livraison commandée au registre : tout sauf l'eau et les hybrides, frais fixes, délai.
+## Caisse de livraison commandée au registre : frais fixes, délai.
+## v6.3 : TOUT se commande (sauf l'eau, gratuite à la fontaine), classé par catégorie (cat) :
+## plantes (y compris les hybrides), minéraux et composants rares, graines, fioles vides, potions finies.
+## Une ligne « potion_<recette> » livre une bouteille bouchée de cette potion (qualité « bonne »),
+## rangée sur l'étagère à potions (ou posée près de la caisse si l'étagère est pleine).
+const CRATE_CATS := ["plants", "rare", "seeds", "bottles", "potions"]
 const CRATE := {
-	"fee": 4, "delay": 45.0, "max_lines": 6,
+	"fee": 4, "delay": 45.0,
 	"goods": [
-		{"id": "champignon", "qty": 2, "price": 7}, {"id": "mousse", "qty": 2, "price": 5},
-		{"id": "baie", "qty": 2, "price": 5}, {"id": "menthe", "qty": 2, "price": 5},
-		{"id": "racine", "qty": 2, "price": 5}, {"id": "piment", "qty": 2, "price": 7},
-		{"id": "cristal", "qty": 1, "price": 7}, {"id": "miroir", "qty": 1, "price": 9},
-		{"id": "ecaille", "qty": 1, "price": 10}, {"id": "plume", "qty": 1, "price": 11},
-		{"id": "fiole", "qty": 4, "price": 4},
+		{"id": "champignon", "qty": 2, "price": 7, "cat": "plants"}, {"id": "mousse", "qty": 2, "price": 5, "cat": "plants"},
+		{"id": "baie", "qty": 2, "price": 5, "cat": "plants"}, {"id": "menthe", "qty": 2, "price": 5, "cat": "plants"},
+		{"id": "racine", "qty": 2, "price": 5, "cat": "plants"}, {"id": "piment", "qty": 2, "price": 7, "cat": "plants"},
+		{"id": "ardente", "qty": 1, "price": 9, "cat": "plants"}, {"id": "lichen", "qty": 1, "price": 9, "cat": "plants"},
+		{"id": "cristal", "qty": 1, "price": 7, "cat": "rare"}, {"id": "miroir", "qty": 1, "price": 9, "cat": "rare"},
+		{"id": "ecaille", "qty": 1, "price": 10, "cat": "rare"}, {"id": "plume", "qty": 1, "price": 11, "cat": "rare"},
+		{"id": "graine_menthe", "qty": 1, "price": 3, "cat": "seeds"}, {"id": "graine_racine", "qty": 1, "price": 3, "cat": "seeds"},
+		{"id": "graine_piment", "qty": 1, "price": 3, "cat": "seeds"}, {"id": "graine_champignon", "qty": 1, "price": 3, "cat": "seeds"},
+		{"id": "graine_mousse", "qty": 1, "price": 3, "cat": "seeds"}, {"id": "graine_baie", "qty": 1, "price": 3, "cat": "seeds"},
+		{"id": "graine_ardente", "qty": 1, "price": 8, "cat": "seeds"}, {"id": "graine_lichen", "qty": 1, "price": 8, "cat": "seeds"},
+		{"id": "fiole", "qty": 4, "price": 4, "cat": "bottles"},
+		{"id": "potion_soin", "qty": 1, "price": 24, "cat": "potions"}, {"id": "potion_lumiere", "qty": 1, "price": 21, "cat": "potions"},
+		{"id": "potion_givre", "qty": 1, "price": 27, "cat": "potions"}, {"id": "potion_feu", "qty": 1, "price": 36, "cat": "potions"},
+		{"id": "potion_transfo", "qty": 1, "price": 45, "cat": "potions"}, {"id": "potion_clonage", "qty": 1, "price": 60, "cat": "potions"},
+		{"id": "potion_vitalite", "qty": 1, "price": 54, "cat": "potions"}, {"id": "potion_feufollet", "qty": 1, "price": 57, "cat": "potions"},
 	],
 }
+
+
+static func crate_good(id: String) -> Dictionary:
+	for g in CRATE.goods:
+		if g.id == id:
+			return g
+	return {}
 ## Réserve de secours : jamais bloqué sans fiole ni argent (2 fioles, au plus une fois toutes les 120 s).
 const EMERGENCY_BOTTLES := {"qty": 2, "cooldown": 120.0}
 
