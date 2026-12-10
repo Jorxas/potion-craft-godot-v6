@@ -1303,3 +1303,68 @@ func t_perf() -> void:
 		var s: Dictionary = PC.main.perf_stats()
 		log_line("PERF %s : %.1f FPS moyens sur %.1f s, image la plus lente %.1f ms, appels %d, triangles %d, objets %d, logique %.1f ms, GPU %s" % [v[0], n / secs, secs, worst, s.draw_calls, s.primitives, s.objects, s.process_ms, s.gpu])
 	check("mesures de performance faites", true)
+
+
+## Éclairage stable quand la caméra tourne (v6.2) — rendu requis (pas --headless) : --test=lightpan
+## Bug corrigé : un voile noir plein écran (« vignette de confort ») assombrissait l'image à chaque mouvement de souris.
+func _screen_lum(img: Image) -> float:
+	var acc := 0.0
+	var n := 0
+	for x in range(int(img.get_width() * 0.3), int(img.get_width() * 0.7), 16):
+		for y in range(int(img.get_height() * 0.25), int(img.get_height() * 0.6), 16):
+			var c := img.get_pixel(x, y)
+			acc += (c.r + c.g + c.b) / 3.0
+			n += 1
+	return acc / maxf(1.0, n)
+
+
+func _grab() -> Image:
+	await frames(2)
+	await RenderingServer.frame_post_draw
+	return get_viewport().get_texture().get_image()
+
+
+func t_lightpan() -> void:
+	quiet_world()
+	PC.ui.root.visible = true
+	await look_from(0.0, -2.6, Vector3(0, 1.4, -6.0))
+	await wait(3.0)
+	# 1) souris qui bouge sur place (aller-retour d'un pixel) : l'image ne doit pas s'assombrir
+	var still := _screen_lum(await _grab())
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var moving := 0.0
+	for i in range(6):
+		var ev := InputEventMouseMotion.new()
+		ev.relative = Vector2(1 if i % 2 == 0 else -1, 0)
+		Input.parse_input_event(ev)
+		moving += _screen_lum(await _grab()) / 6.0
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	check("souris en mouvement : l'image ne s'assombrit pas", absf(moving - still) < 0.02, "immobile %.3f, en mouvement %.3f" % [still, moving])
+	# 2) un même point du monde garde sa couleur quand on tourne la tête sur place (sans interface ni mains)
+	PC.ui.root.visible = false
+	for n in PC.player.find_children("*", "VisualInstance3D", true, false):
+		n.visible = false
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var pts := [Vector3(-2.0, 0.02, -3.6), Vector3(2.2, 0.02, -3.4), Vector3(-4.74, 1.9, -3.0), Vector3(4.74, 1.9, -3.4), Vector3(-2.6, 2.6, -7.74)]
+	var o: Vector3 = cam.global_position
+	var lum := {}
+	for yaw in range(0, 360, 30):
+		for pitch in [-40.0, -10.0, 20.0]:
+			P.look_at_point(o + Vector3(0, 0, -1).rotated(Vector3.RIGHT, deg_to_rad(pitch)).rotated(Vector3.UP, deg_to_rad(yaw)) * 3.0)
+			var img: Image = await _grab()
+			for i in range(pts.size()):
+				if cam.is_position_behind(pts[i]):
+					continue
+				var sp := cam.unproject_position(pts[i]) * Vector2(img.get_size()) / get_viewport().get_visible_rect().size
+				if sp.x < 8 or sp.y < 8 or sp.x > img.get_width() - 8 or sp.y > img.get_height() - 8:
+					continue
+				var c := img.get_pixel(int(sp.x), int(sp.y))
+				if not lum.has(i):
+					lum[i] = []
+				lum[i].append((c.r + c.g + c.b) / 3.0)
+	var worst := 0.0
+	for i in lum:
+		if lum[i].size() >= 3:
+			worst = maxf(worst, lum[i].max() - lum[i].min())
+	check("tête qui tourne : un même point garde sa luminosité", worst < 0.03, "écart max %.3f" % worst)
+	PC.ui.root.visible = true

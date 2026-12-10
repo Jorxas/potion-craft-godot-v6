@@ -41,7 +41,6 @@ var hold_first := false
 var manip := false
 var moved := 0.0
 var speed := 3.4
-var turning := 0.0
 var bot_move = null          # tests : {x, z, run} déplacement simulé (mêmes collisions que les touches)
 
 var head: Node3D
@@ -366,7 +365,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			var s := 0.0022 * float(PC.prefs.sens)
 			yaw -= dx * s
 			pitch -= dy * s * (-1.0 if PC.prefs.invert_y else 1.0)
-			turning = 0.2
 
 
 func _press_primary() -> void:
@@ -625,10 +623,8 @@ func update(dt: float) -> void:
 		var ls := 1.8 * dt * float(PC.prefs.sens)
 		if Input.is_physical_key_pressed(KEY_LEFT):
 			yaw += ls
-			turning = 0.2
 		if Input.is_physical_key_pressed(KEY_RIGHT):
 			yaw -= ls
-			turning = 0.2
 		if Input.is_physical_key_pressed(KEY_UP):
 			pitch += ls
 		if Input.is_physical_key_pressed(KEY_DOWN):
@@ -674,7 +670,6 @@ func update(dt: float) -> void:
 	zone = PC.world.zone_at(pos)
 	if not vr:
 		_apply_camera()
-	turning = maxf(0.0, turning - dt)
 	update_target()
 	if vr:
 		_vr_pointer()
@@ -838,7 +833,6 @@ func _vr_update(dt: float) -> void:
 		rotate_y(ang)
 		var after := xr_cam.global_position
 		global_position += Vector3(hp.x - after.x, 0, hp.z - after.z)
-		turning = 0.2
 	# appui continu de la gâchette (sécurité si le signal « relâché » est manqué)
 	var trig := ctl_r.get_float("trigger") > 0.6
 	if not trig and down:

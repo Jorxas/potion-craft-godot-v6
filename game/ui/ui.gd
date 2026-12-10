@@ -23,7 +23,6 @@ var hud := {}
 var crosshair: Label
 var prompt: Label
 var progress: Label
-var vignette: ColorRect
 var hurt: ColorRect
 var fade: ColorRect
 var hp_bar: ProgressBar
@@ -202,7 +201,8 @@ func build() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	vignette = _full_rect(Color(0, 0, 0, 0))
+	# (v6.2 : « vignette de confort » retirée — c'était un voile noir plein écran à 55 % qui assombrissait
+	#  toute l'image à chaque mouvement de souris : la lumière semblait s'éteindre / se rallumer)
 	hurt = _full_rect(Color(0.6, 0, 0, 0))
 	# HUD : état de la boutique
 	var a := _hud_panel("tl", Vector2(14, 14))
@@ -688,7 +688,7 @@ func open_settings() -> void:
 		sl.focus_mode = Control.FOCUS_NONE
 		sl.value_changed.connect(_set_pref.bind(s[1]))
 		row.add_child(sl)
-	for c in [["set_mute", "muted"], ["set_invert", "invert_y"], ["set_vignette", "vignette"], ["set_shadowsHQ", "shadows_hq"]]:
+	for c in [["set_mute", "muted"], ["set_invert", "invert_y"], ["set_shadowsHQ", "shadows_hq"]]:
 		var cb := CheckBox.new()
 		cb.text = T(c[0])
 		cb.button_pressed = bool(PC.prefs.get(c[1], c[1] == "shadows_hq"))
@@ -1143,7 +1143,6 @@ func update(dt: float) -> void:
 		prog = T("ui_heatProg", {"p": "%.1f" % C.heat_prog, "n": s.dur})
 	PC.items.stir_st.show = maxf(0.0, PC.items.stir_st.show - dt)
 	progress.text = prog
-	vignette.color.a = 0.55 if PC.prefs.vignette and P.turning > 0 else 0.0
 	var atk: bool = PC.game.attack
 	hurt.color.a = (1.0 - P.hp / 100.0) * 0.6 if atk else 0.0
 	hp_bar.visible = atk

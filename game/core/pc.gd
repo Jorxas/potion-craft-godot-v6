@@ -42,7 +42,7 @@ const PREF_PATH := "user://prefs_v6.cfg"
 var prefs := {
 	"lang": "fr", "name": "",
 	"vol_master": 0.8, "vol_amb": 0.8, "vol_sfx": 0.9, "vol_music": 0.6, "vol_voice": 0.8, "muted": false,
-	"sens": 1.0, "invert_y": false, "fov": 72.0, "vignette": true, "shadows_hq": true, "brightness": 0.85
+	"sens": 1.0, "invert_y": false, "fov": 72.0, "shadows_hq": true, "brightness": 0.85
 }
 
 

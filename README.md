@@ -13,6 +13,9 @@ n'ont pas été modifiés (voir §6).
 
 ## v6.2 — éclairage stable (10 décembre 2026)
 
+- **Vraie cause du « la lumière s'éteint quand je bouge la souris »** : la « vignette de confort » était un voile
+  noir plein écran à 55 % affiché à chaque mouvement de souris / flèches → l'image perdait la moitié de sa
+  luminosité puis revenait. Retirée (et son option dans les Réglages). Test de non-régression : `--test=lightpan`.
 - **Plus de lumière qui « s'allume / s'éteint »** : l'ambiance et la lampe de l'établi ne dépendent plus
   de la zone du joueur (boutique / jardin / rue). Avant, franchir une porte faisait sauter la lumière.
   Le clavier n'y était pour rien (déplacement lu par position physique : WASD = ZQSD, QWERTZ OK).
