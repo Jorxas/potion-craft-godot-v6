@@ -388,6 +388,7 @@
  "ru_foreign": "Mischung verdorben: {ing} gehört nicht ins Rezept. Leere den Kessel (rotes Ventil) und beginne neu.",
  "set_amb": "Atmosphäre",
  "set_close": "Schließen",
+ "set_bright": "Helligkeit",
  "set_fov": "Sichtfeld",
  "set_invert": "Vertikale Achse umkehren",
  "set_master": "Gesamtlautstärke",

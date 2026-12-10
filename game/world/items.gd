@@ -1127,8 +1127,12 @@ func crush_once(it: Item, actor := "player") -> void:
 
 
 # ------------------------------------------------------------------ Fontaine (eau de source gratuite)
+var fill_t := 0.0
+var SPOUT := Vector3.ZERO   # sortie du robinet de la fontaine (la carafe se place dessous)
+
 func _fountain() -> void:
 	var F: Vector3 = W().FOUNTAIN
+	SPOUT = F + Vector3(0.2, 0.42, 0)
 	var fg := Mk.node(self, F)
 	Mk.mi(fg, Mk.cyl(0.01, 0.01, 0.25, 6), Mk.mat(0x9a9ab8, {"metal": 0.8}), Vector3(0.1, 0.5, 0), Vector3(0, 0, 1.3))
 	Mk.mi(fg, Mk.cyl(0.22, 0.22, 0.01, 18), Mk.mat(0x5aa8ff, {"emissive": 0x1a4a8a, "emi": 0.4}), Vector3(0.05, -0.08, 0), Vector3.ZERO, Vector3.ONE, false)
@@ -1160,7 +1164,22 @@ func _fountain() -> void:
 			say(PC.ts("msg_canFilled"), "good")
 			return
 		say(PC.ts("msg_needJug"), "info")
-	inter("fountain", fg, 1.9, lab, clk)
+	# maintenir sous le robinet : la carafe se remplit (filet d'eau visible) ; on ne renverse jamais ici
+	var hold_fill := func(held, dt: float, ctx: Dictionary) -> void:
+		if held == null or not (held.type in ["jug", "can"]):
+			return
+		var full: bool = held.data.get("doses", 0) >= 3 if held.type == "jug" else held.data.get("water", 0) >= 1
+		if ctx.get("first", false):
+			fill_t = 0.0
+		if full:
+			return
+		fill_t += dt
+		for i in range(2):
+			fx_spawn(SPOUT + Vector3((randf() - 0.5) * 0.01, 0, (randf() - 0.5) * 0.01), Vector3(0, -0.9, 0), 0.35, 0.01, 0x8fd0ff, 3.0)
+		PC.ev("pouring", {"pos": SPOUT, "liquid": "water"})
+		if fill_t >= 0.6:
+			clk.call(held)
+	inter("fountain", fg, 1.9, lab, clk, {"hold_fn": hold_fill})
 
 
 # ------------------------------------------------------------------ Armoire à ingrédients ouverte (stock visible : bocaux, niveau, étiquette)

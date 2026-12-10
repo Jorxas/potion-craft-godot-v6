@@ -22,6 +22,11 @@ float vnoise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 float fbm(vec2 p) { return vnoise(p) * 0.5 + vnoise(p * 2.03) * 0.3 + vnoise(p * 4.1) * 0.2; }
+// Anti-scintillement (surtout en VR) : un détail de fréquence f est atténué vers sa valeur moyenne quand il
+// devient plus fin qu'un pixel ; les joints gardent une largeur d'au moins ~1 pixel.
+float keep(float f, float fw) { return clamp(1.5 - fw * f * 2.0, 0.0, 1.0); }
+float vnoise_aa(vec2 p, float f, float fw) { return mix(0.5, vnoise(p), keep(f, fw)); }
+float fbm_aa(vec2 p, float f, float fw) { return mix(0.5, vnoise(p), keep(f, fw)) * 0.5 + mix(0.5, vnoise(p * 2.03), keep(f * 2.03, fw)) * 0.3 + mix(0.5, vnoise(p * 4.1), keep(f * 4.1, fw)) * 0.2; }
 
 void fragment() {
 	vec3 n = abs(wnor);
@@ -29,17 +34,19 @@ void fragment() {
 	bool top = n.y >= n.x && n.y >= n.z;
 	if (top) { uv = wpos.xz; } else if (n.x >= n.z) { uv = vec2(wpos.z, wpos.y); } else { uv = vec2(wpos.x, wpos.y); }
 	uv /= scale;
+	float fw = max(length(fwidth(uv)), 1e-5);
 	vec3 c = base;
 	float r = rough;
 	if (pattern == 0) {            // enduit
-		float v = fbm(uv * 3.0);
+		float v = fbm_aa(uv * 3.0, 3.0, fw);
 		c *= 0.86 + 0.2 * v;
 	} else if (pattern == 1 || pattern == 7) {   // planches (claires / sombres)
 		vec2 q = top ? uv : uv.yx;
 		float row = floor(q.y * 4.0);
 		float off = hash(vec2(row, 3.0)) * 3.0;
-		float seam = smoothstep(0.0, 0.04, fract(q.y * 4.0)) * smoothstep(0.0, 0.015, fract((q.x + off) * 0.5));
-		float grain = vnoise(vec2(q.x * 2.0, q.y * 40.0)) * 0.5 + vnoise(vec2(q.x * 0.5 + row, q.y * 12.0)) * 0.5;
+		float seam = smoothstep(0.0, max(0.04, fw * 4.0 * 1.5), fract(q.y * 4.0)) * smoothstep(0.0, max(0.015, fw * 0.5 * 1.5), fract((q.x + off) * 0.5));
+		seam = mix(0.88, seam, keep(4.0, fw));
+		float grain = vnoise_aa(vec2(q.x * 2.0, q.y * 40.0), 40.0, fw) * 0.5 + vnoise_aa(vec2(q.x * 0.5 + row, q.y * 12.0), 12.0, fw) * 0.5;
 		float tone = 0.82 + 0.22 * hash(vec2(row, floor((q.x + off) * 0.5)));
 		c *= tone * (0.82 + 0.25 * grain) * (0.55 + 0.45 * seam);
 		if (pattern == 7) c *= 0.75;
@@ -48,17 +55,19 @@ void fragment() {
 		float row = floor(q.y);
 		q.x += mod(row, 2.0) * 0.5;
 		vec2 f = fract(q);
-		float joint = smoothstep(0.0, 0.06, f.x) * smoothstep(1.0, 0.94, f.x) * smoothstep(0.0, 0.08, f.y) * smoothstep(1.0, 0.92, f.y);
+		float ex = max(0.06, fw * 1.4 * 1.5), ey = max(0.08, fw * 2.4 * 1.5);
+		float joint = smoothstep(0.0, ex, f.x) * smoothstep(1.0, 1.0 - ex, f.x) * smoothstep(0.0, ey, f.y) * smoothstep(1.0, 1.0 - ey, f.y);
+		joint = mix(0.85, joint, keep(2.4, fw));
 		float tone = 0.8 + 0.25 * hash(floor(q));
-		c *= tone * (0.62 + 0.38 * joint) * (0.9 + 0.15 * fbm(uv * 6.0));
+		c *= tone * (0.62 + 0.38 * joint) * (0.9 + 0.15 * fbm_aa(uv * 6.0, 6.0, fw));
 	} else if (pattern == 3) {     // pavés
 		vec2 q = uv * 2.2;
 		q.x += mod(floor(q.y), 2.0) * 0.5;
 		vec2 f = fract(q) - 0.5;
 		float d = max(abs(f.x), abs(f.y));
-		float stone = smoothstep(0.5, 0.36, d);
+		float stone = mix(0.75, smoothstep(0.5, 0.36 - fw * 2.2, d), keep(2.2, fw));
 		float tone = 0.75 + 0.3 * hash(floor(q));
-		c *= mix(0.45, tone, stone) * (0.9 + 0.12 * vnoise(uv * 9.0));
+		c *= mix(0.45, tone, stone) * (0.9 + 0.12 * vnoise_aa(uv * 9.0, 9.0, fw));
 	} else if (pattern == 4) {     // tuiles
 		vec2 q = uv * vec2(2.2, 3.2);
 		q.x += mod(floor(q.y), 2.0) * 0.5;
@@ -66,13 +75,13 @@ void fragment() {
 		float edge = smoothstep(0.0, 0.12, f.y) * (0.75 + 0.25 * sin(f.x * 3.14159));
 		c *= (0.7 + 0.3 * hash(floor(q))) * (0.6 + 0.4 * edge);
 	} else if (pattern == 5) {     // herbe
-		float v = fbm(uv * 2.0) * 0.6 + vnoise(uv * 25.0) * 0.4;
+		float v = fbm_aa(uv * 2.0, 2.0, fw) * 0.6 + vnoise_aa(uv * 25.0, 25.0, fw) * 0.4;
 		c *= 0.72 + 0.45 * v;
 	} else if (pattern == 6) {     // terre labourée
-		float rows = 0.75 + 0.25 * sin(uv.y * 26.0);
-		c *= rows * (0.8 + 0.3 * fbm(uv * 8.0));
+		float rows = 0.75 + 0.25 * sin(uv.y * 26.0) * keep(26.0 / 6.28, fw);
+		c *= rows * (0.8 + 0.3 * fbm_aa(uv * 8.0, 8.0, fw));
 	} else if (pattern == 8) {     // tissu
-		float w = 0.9 + 0.1 * sin(uv.x * 120.0) * sin(uv.y * 120.0);
+		float w = 0.9 + 0.1 * sin(uv.x * 120.0) * sin(uv.y * 120.0) * keep(120.0 / 6.28, fw);
 		c *= w;
 	}
 	ALBEDO = c * COLOR.rgb;

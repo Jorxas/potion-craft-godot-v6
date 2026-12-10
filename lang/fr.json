@@ -388,6 +388,7 @@
  "ru_foreign": "Mélange gâché : {ing} ne fait pas partie de la recette. Vide le chaudron (vanne rouge) pour recommencer.",
  "set_amb": "Ambiance",
  "set_close": "Fermer",
+ "set_bright": "Luminosité",
  "set_fov": "Champ de vision",
  "set_invert": "Inverser l’axe vertical",
  "set_master": "Volume général",

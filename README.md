@@ -11,6 +11,24 @@ n'ont pas été modifiés (voir §6).
 
 ---
 
+## v6.1 — changements (10 décembre 2026)
+
+- **Luminosité** baissée (exposition, soleil, lumière ambiante et rayons des fenêtres) et réglable :
+  Réglages → « Luminosité ».
+- **Miroir retiré.**
+- **Carafe** : à la fontaine, on remplit en cliquant ou en maintenant le clic (filet d'eau visible) ; la carafe se
+  place sous le robinet ; maintenir le clic en visant un objet qui ne reçoit pas de liquide (fontaine, planche…)
+  ne renverse plus rien (avant, la carafe se vidait). En VR, tenir la carafe sous le robinet suffit à viser la
+  fontaine ; gâchette = remplir. On ne renverse qu'en versant dans le vide.
+- **Affichage dans le casque** : anticrénelage MSAA 4x et pleine résolution 3D en VR ; matières procédurales
+  anti-scintillement (les motifs fins se lissent au loin) ; le panneau d'interface VR est petit et en bas du
+  champ de vision pendant le jeu, et revient en grand face au joueur quand un menu, le grimoire ou un dialogue
+  est ouvert ; texte du panneau sans flou de mipmaps.
+- Nouveau scénario de test `jug` (5 contrôles). Suite complète : 110 / 110 en français.
+- `AGENTS.md` (reprise par un autre agent / un autre casque) et `lancer_vr.cmd`.
+
+---
+
 ## 1. Ouvrir et lancer
 
 **Avec l'éditeur** : ouvrir `project.godot` dans **Godot 4.7.2** (version utilisée pour le développement), puis
@@ -120,8 +138,7 @@ quelle que soit la disposition. Les textes du jeu affichent le nom réel de la t
 - **Reconnaissance vocale hors ligne** avec celle de Windows (System.Speech). La v3 utilisait celle du
   navigateur.
 - **VR facultative** par OpenXR (§7).
-- Un **miroir** dans la boutique (rendu à coût limité : petite image, mise à jour une image sur deux, seulement
-  de près).
+- ~~Miroir~~ : retiré en v6.1 (coûteux, surtout en VR).
 
 ---
 
@@ -362,8 +379,6 @@ OpenXR, ne trouve pas de casque (`XR_ERROR_FORM_FACTOR_UNAVAILABLE`), puis le je
   alléger les ombres.
 - Les **sons d'actions** sont synthétisés par le jeu : corrects mais simples. Seules les musiques et ambiances
   viennent d'une bibliothèque.
-- Le **miroir** est une petite image (256 × 448) mise à jour une image sur deux : le reflet est un peu flou et
-  légèrement en retard quand on bouge vite.
 - La **rue** est un décor : les passants y circulent, mais on ne peut ni y aller ni y interagir, sauf
   avec les clients et Dorn, qui entrent dans la boutique.
 - La **disposition des touches** est lue par position physique. Les déplacements sont donc ZQSD en AZERTY et

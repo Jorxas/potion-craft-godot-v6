@@ -14,6 +14,13 @@ Le détail complet est dans `README.md` ; les licences dans `CREDITS.md`.
 - Textes en français et en allemand (`lang/fr.json`, `lang/de.json`, **mêmes clés obligatoires**).
 - Tout le code est en GDScript, sans scène éditée à la main : `game/main.gd` construit le monde par le code.
 
+## État (v6.1, 10 décembre 2026)
+
+Luminosité baissée et réglable, miroir retiré, bug de la carafe corrigé, affichage VR amélioré (MSAA 4x,
+matières anti-scintillement, panneau d'interface repositionné) : voir « v6.1 » en tête du README. Ces
+changements VR ont été vérifiés sans casque (tests automatiques et rendu à l'écran) : **à essayer dans le
+casque** en premier.
+
 ## Lancer
 
 Prérequis : Godot 4.7.x pour Windows (version « console » conseillée, pour voir les messages).

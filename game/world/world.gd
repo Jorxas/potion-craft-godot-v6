@@ -97,7 +97,7 @@ func _environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = float(PC.prefs.get("brightness", 0.85))   # luminosité réglable (Réglages)
 	env.fog_enabled = true
 	env.fog_light_color = PC.col(0xcfe0ee)
 	env.fog_density = 0.004
@@ -106,12 +106,17 @@ func _environment() -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.light_color = PC.col(0xffe8c8)
-	sun.light_energy = 1.35
+	sun.light_energy = 1.15
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.04
 	sun.rotation_degrees = Vector3(-48, 152, 0)
 	add_child(sun)
 	apply_shadow_quality()
+
+
+## Luminosité générale (exposition), réglable dans les Réglages
+func apply_brightness() -> void:
+	env.tonemap_exposure = clampf(float(PC.prefs.get("brightness", 0.85)), 0.4, 1.4)
 
 
 ## Ombres du soleil : détaillées (deux cascades, 32 m) ou légères (une seule, 18 m) pour les petites cartes graphiques

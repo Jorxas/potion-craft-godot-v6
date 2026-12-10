@@ -396,7 +396,7 @@ func update_target() -> void:
 		return
 	var from: Vector3
 	var dir: Vector3
-	if vr and _vr_cauldron_target():
+	if vr and (_vr_cauldron_target() or _vr_fountain_target()):
 		return
 	if vr:
 		from = ctl_r.global_position
@@ -449,6 +449,25 @@ func _vr_cauldron_target() -> bool:
 		return false
 	target = _cauldron_e
 	hit = {"position": C, "normal": Vector3.UP, "distance": ctl_r.global_position.distance_to(C)}
+	return true
+
+
+## VR : la carafe (ou l'arrosoir) tenue sous le robinet : la fontaine devient la cible ; gâchette = remplir.
+var _fountain_e: Inter = null
+
+func _vr_fountain_target() -> bool:
+	if held == null or not (held.type in ["jug", "can"]) or PC.items == null:
+		return false
+	if _fountain_e == null:
+		_fountain_e = PC.items.find("fountain")
+	if _fountain_e == null:
+		return false
+	var p: Vector3 = held.obj.global_position
+	var s: Vector3 = PC.items.SPOUT
+	if Vector2(p.x - s.x, p.z - s.z).length() > 0.35 or p.y > s.y + 0.1 or p.y < s.y - 0.7:
+		return false
+	target = _fountain_e
+	hit = {"position": s, "normal": Vector3.UP, "distance": ctl_r.global_position.distance_to(s)}
 	return true
 
 
@@ -507,12 +526,15 @@ func hold_tick(dt: float) -> void:
 		return
 	var e := target
 	var h := held
-	if h and h.type in ["jug", "bottle", "can"] and (e == null or not e.has_hold()):
+	if h and h.type in ["jug", "bottle", "can"] and e == null:
 		# incliner dans le vide : le liquide est perdu, rien n'atteint une cible située ailleurs
 		if h.type != "can":
 			PC.items.pour_spill(h, dt, hold_first)
 		hold_first = false
 		return
+	if h and h.type in ["jug", "bottle", "can"] and not e.has_hold():
+		hold_first = false
+		return   # on vise un objet qui ne reçoit pas de liquide : on ne verse pas, on ne perd rien
 	if e and e.has_hold():
 		var ctx := {"first": hold_first, "hit": hit}
 		hold_first = false
@@ -697,6 +719,9 @@ func _update_hand(dt: float) -> void:
 		elif tid == "mortar" and it.type == "pestle":
 			var pd := sin((_pound_t / 0.22) * PI) if _pound_t > 0 else 0.0
 			local = anchor.to_local(PC.items.MORTAR_TOP + Vector3(0, 0.09 - pd * 0.07, 0))
+			working = true
+		elif tid == "fountain" and it.type in ["jug", "can"]:
+			local = anchor.to_local(PC.items.SPOUT + Vector3(0, -0.24, 0))
 			working = true
 		elif not hit.is_empty() and it.type == "can" and tid.begins_with("plot"):
 			local = anchor.to_local(_near_hit(cp, 0.5, 0.35))

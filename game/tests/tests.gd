@@ -506,7 +506,7 @@ func run(name: String) -> void:
 	log_line("début : " + name + " · langue " + PC.prefs.lang)
 	var list: Array = Array(name.split(","))
 	if name == "all":
-		list = ["boot", "door", "recipes", "mannequin", "clone", "spells", "customers", "supply", "garden", "recover", "upgrades", "lang", "gameover"]
+		list = ["boot", "door", "jug", "recipes", "mannequin", "clone", "spells", "customers", "supply", "garden", "recover", "upgrades", "lang", "gameover"]
 	for t in list:
 		log_line("=== " + t + " (langue " + PC.prefs.lang + ")")
 		if t != list[0]:
@@ -534,6 +534,28 @@ func t_boot() -> void:
 	check("démarrage : passants dans la rue", PC.npcs.passers.size() >= 4, "%d passants" % PC.npcs.passers.size())
 	check("démarrage : 8 recettes", Data.RECIPE_ORDER.size() == 8)
 	check("démarrage : son (bibliothèque chargée)", PC.audio.stats().failed.is_empty(), str(PC.audio.stats()))
+
+
+## La carafe à la fontaine (v6.1) : maintenir le clic remplit sans rien renverser ; la carafe se place sous le
+## robinet ; maintenir le clic en visant un objet qui ne reçoit pas de liquide ne verse rien
+func t_jug() -> void:
+	check("carafe : prise en main", await take_tool("jug"))
+	var J: Item = P.held
+	J.data.doses = 0
+	PC.items.refresh_water(J)
+	var f := find_inter("fountain")
+	var placed := {"ok": false}   # (une fonction anonyme GDScript copie les variables locales simples)
+	await use("fountain", {"hold": 1.5, "during": func():
+		if P.target == f and J.obj.global_position.distance_to(PC.items.SPOUT) < 0.45:
+			placed.ok = true
+		return true})
+	check("carafe : remplie en maintenant le clic à la fontaine", J.data.doses == 3, "doses %d" % J.data.doses)
+	check("carafe : placée sous le robinet pendant le remplissage", placed.ok)
+	await use("fountain", {"hold": 2.5, "during": func(): return true})
+	check("carafe : rester plus longtemps à la fontaine ne renverse rien", J.data.doses == 3, "doses %d" % J.data.doses)
+	await use("board", {"hold": 2.0, "during": func(): return true})
+	check("carafe : maintenir en visant la planche ne verse rien", J.data.doses == 3, "doses %d" % J.data.doses)
+	await drop()
 
 
 ## La porte d'entrée laisse passer les clients mais arrête le joueur
@@ -1215,7 +1237,7 @@ func t_shots() -> void:
 	await look_from(2.2, -9.2, Vector3(0.5, 0.6, -13.0))
 	await shot("07_jardin")
 	await look_from(3.5, -2.5, Vector3(4.72, 1.55, -1.6))
-	await shot("08_miroir")
+	await shot("08_mur_est")
 	# interface : objet en main + étape de recette, grimoire, registre, dialogue de commande, aide, allemand
 	await look_from(-0.5, -5.0, Vector3(0, 1.4, 0))
 	await select_recipe("soin")
@@ -1260,7 +1282,7 @@ func t_perf() -> void:
 	PC.npcs.buyer_t = 10.0
 	await wait(2.0)
 	var views := [["boutique_comptoir", -0.5, -5.0, Vector3(0, 1.4, 0)], ["boutique_volets_ouverts", -0.5, -5.0, Vector3(0, 1.4, 0)],
-		["rue_par_la_porte", 0.0, -1.3, Vector3(0, 1.4, 6.0)], ["jardin", 2.2, -9.2, Vector3(0.5, 0.6, -13.0)], ["miroir", 3.5, -2.5, Vector3(4.72, 1.55, -1.6)]]
+		["rue_par_la_porte", 0.0, -1.3, Vector3(0, 1.4, 6.0)], ["jardin", 2.2, -9.2, Vector3(0.5, 0.6, -13.0)], ["mur_est", 3.5, -2.5, Vector3(4.72, 1.55, -1.6)]]
 	for v in views:
 		if v[0] == "boutique_volets_ouverts":
 			PC.items.open_shutter(PC.items.shutters[0])

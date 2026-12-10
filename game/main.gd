@@ -110,8 +110,7 @@ func _build() -> void:
 	clone.setup()
 	audio.setup()
 	spells.voice_init()
-	_mirror()
-	_perf_overlay()
+	_perf_overlay()   # (miroir retiré en v6.1 à la demande : coûteux en VR et peu utile)
 	game.restart()
 	items.refresh_stock_views()
 	garden.refresh_all()
@@ -148,8 +147,14 @@ func _try_xr() -> void:
 			PC.toast(PC.ts("msg_noVR"), "warn")
 		return
 	vr = true
-	get_viewport().use_xr = true
+	var vp := get_viewport()
+	vp.use_xr = true
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	# netteté dans le casque : anticrénelage MSAA 4x (bords et objets fins ne scintillent plus) et pleine
+	# résolution 3D, sauf si la personne a choisi une autre valeur dans les Réglages (ou --scale=…)
+	vp.msaa_3d = Viewport.MSAA_4X
+	if float(PC.prefs.get("render_scale", 0.0)) <= 0.0 and not PC.args.has("scale"):
+		vp.scaling_3d_scale = 1.0
 	PC.player.setup_vr()
 	PC.ui.vr_attach()
 	print("[v6] OpenXR initialisé : mode VR actif")
@@ -302,6 +307,8 @@ func _mirror() -> void:
 
 
 func _update_mirror() -> void:
+	if mirror_vp == null:
+		return
 	var pp: Vector3 = PC.player.pos
 	var near: bool = PC.player.zone == "shop" and Vector2(pp.x - MX, pp.z - MZ).length() < 7.5 and pp.x < MX
 	if not near:
@@ -399,14 +406,14 @@ func _lighting(dt: float) -> void:
 	var k := minf(1.0, dt * 2.0)
 	var env: Environment = W.env.environment if W.env is WorldEnvironment else W.env
 	if env:
-		env.ambient_light_energy += ((0.45 + 0.35 * open if inside else 1.0) - env.ambient_light_energy) * k
+		env.ambient_light_energy += ((0.36 + 0.3 * open if inside else 0.85) - env.ambient_light_energy) * k
 	for i in range(W.window_lights.size()):
 		var o: bool = i < sh.size() and sh[i].open
 		var l: SpotLight3D = W.window_lights[i]
-		l.light_energy += ((1.3 if o else 0.0) - l.light_energy) * k
+		l.light_energy += ((1.1 if o else 0.0) - l.light_energy) * k
 		var m: Material = W.shafts[i].material_override
 		if m is StandardMaterial3D:
-			m.albedo_color.a += ((0.22 if o else 0.0) - m.albedo_color.a) * k
+			m.albedo_color.a += ((0.15 if o else 0.0) - m.albedo_color.a) * k
 	var dmg: bool = PC.game.damage
 	var lamp_want: float = (0.15 if dmg else (1.1 if PC.G.upgrades.get("renovation", false) else 0.8)) * ((0.5 + randf() * 0.5) if dmg else 1.0)
 	W.lamp_light.light_energy += (lamp_want - W.lamp_light.light_energy) * minf(1.0, dt * 3.0)

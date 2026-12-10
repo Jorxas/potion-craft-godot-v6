@@ -674,7 +674,7 @@ func open_settings() -> void:
 	var box := _ov_box("settings")
 	_title(box, T("menu_settings"))
 	for s in [["set_master", "vol_master", 0.0, 1.0, 0.05], ["set_amb", "vol_amb", 0.0, 1.0, 0.05], ["set_sfx", "vol_sfx", 0.0, 1.0, 0.05],
-			["set_music", "vol_music", 0.0, 1.0, 0.05], ["set_voice", "vol_voice", 0.0, 1.0, 0.05], ["set_sens", "sens", 0.3, 2.5, 0.1], ["set_fov", "fov", 55.0, 95.0, 1.0], ["set_scale", "render_scale", 0.5, 1.0, 0.05]]:
+			["set_music", "vol_music", 0.0, 1.0, 0.05], ["set_voice", "vol_voice", 0.0, 1.0, 0.05], ["set_sens", "sens", 0.3, 2.5, 0.1], ["set_fov", "fov", 55.0, 95.0, 1.0], ["set_bright", "brightness", 0.5, 1.3, 0.05], ["set_scale", "render_scale", 0.5, 1.0, 0.05]]:
 		var row := HBoxContainer.new()
 		box.add_child(row)
 		var l := _lbl(row, T(s[0]), 16)
@@ -705,6 +705,8 @@ func _set_pref(v, key: String) -> void:
 		PC.audio.apply_volumes()
 	if key == "shadows_hq" and PC.world:
 		PC.world.apply_shadow_quality()
+	if key == "brightness" and PC.world:
+		PC.world.apply_brightness()
 	if key == "render_scale" and PC.main:
 		PC.main.apply_render_scale()
 
@@ -1219,6 +1221,7 @@ func vr_attach() -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_texture = vr_vp.get_texture()
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR   # texte net (pas de niveaux de détail flous)
 	m.no_depth_test = true
 	m.render_priority = 10
 	vr_quad.material_override = m
@@ -1234,9 +1237,15 @@ func vr_update() -> void:
 	var f := -cam.global_basis.z
 	f.y = 0
 	f = f.normalized() if f.length() > 0.01 else Vector3(0, 0, -1)
-	var want := cam.global_position + f * 1.3 + Vector3(0, -0.15, 0)
+	# Panneau d'interface : en jeu, petit et en bas du champ de vision (il ne cache plus la scène) ; dès qu'un
+	# menu, le grimoire ou un dialogue est ouvert, il revient en grand face au joueur pour être lu et pointé.
+	var focus: bool = P.mode == "cursor" or overlay != "" or dialog_active()
+	var want := cam.global_position + f * (1.25 if focus else 1.1) + Vector3(0, -0.12 if focus else -0.55, 0)
+	var sc_want := 1.0 if focus else 0.55
 	vr_quad.global_position = vr_quad.global_position.lerp(want, 0.08)
+	var s := lerpf(vr_quad.scale.x, sc_want, 0.12)
 	vr_quad.look_at(cam.global_position, Vector3.UP, true)
+	vr_quad.scale = Vector3(s, s, 1.0)
 	# pointeur : rayon de la manette droite vers le panneau quand un menu est ouvert
 	if P.mode != "cursor":
 		return
@@ -1248,7 +1257,7 @@ func vr_update() -> void:
 	if hitp == null:
 		return
 	var local: Vector3 = vr_quad.to_local(hitp)
-	var uv := Vector2(local.x / 1.6 + 0.5, 0.5 - local.y / 1.0)
+	var uv := Vector2(local.x / 1.6 + 0.5, 0.5 - local.y / 1.0)   # (to_local tient compte de l'échelle du panneau)
 	if uv.x < 0 or uv.x > 1 or uv.y < 0 or uv.y > 1:
 		return
 	var px := uv * Vector2(vr_vp.size)
